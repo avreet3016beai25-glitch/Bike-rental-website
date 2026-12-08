@@ -48,7 +48,7 @@ function AppLayout() {
 export default function App() {
   return (
     <RydoProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <ScrollManager />
         <Routes>
           <Route path="/" element={<LoadingPage />} />
