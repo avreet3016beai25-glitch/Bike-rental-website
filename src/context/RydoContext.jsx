@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { INITIAL_REVIEWS } from '../data/rydoData';
+import { BIKES_DATA, INITIAL_REVIEWS } from '../data/rydoData';
+import { findBookingConflict } from '../utils/bookingUtils';
 
 const RydoContext = createContext(null);
 
@@ -37,6 +38,7 @@ export function RydoProvider({ children }) {
   const [user, setUserState] = useState(() => readStorage('rydo_user', null));
   const [bookings, setBookings] = useState(() => readStorage('rydo_bookings', []));
   const [favorites, setFavorites] = useState(() => readStorage('rydo_favorites', ['re-classic-350']));
+  const [bikes, setBikes] = useState(() => readStorage('rydo_bikes', BIKES_DATA));
   const [reviews, setReviews] = useState(() => readStorage('rydo_reviews', INITIAL_REVIEWS));
   const [kyc, setKycState] = useState(() => readStorage('rydo_kyc', DEFAULT_KYC));
   const [loyalty, setLoyaltyState] = useState(() => readStorage('rydo_loyalty', DEFAULT_LOYALTY));
@@ -87,9 +89,44 @@ export function RydoProvider({ children }) {
   }, [showToast]);
 
   const addBooking = useCallback((booking) => {
-    setBookings(prev => {
-      const updated = [booking, ...prev];
-      localStorage.setItem('rydo_bookings', JSON.stringify(updated));
+    const stored = readStorage('rydo_bookings', bookings);
+    const storedBookings = Array.isArray(stored) ? stored : bookings;
+    if (findBookingConflict(storedBookings, booking)) {
+      setBookings(storedBookings);
+      return false;
+    }
+
+    const updated = [booking, ...storedBookings];
+    localStorage.setItem('rydo_bookings', JSON.stringify(updated));
+    setBookings(updated);
+    return true;
+  }, [bookings]);
+
+  const addBike = useCallback((bike) => {
+    setBikes(prev => {
+      const updated = [bike, ...prev];
+      localStorage.setItem('rydo_bikes', JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
+
+  const updateBike = useCallback((bikeId, changes) => {
+    setBikes(prev => {
+      const updated = prev.map(bike => bike.id === bikeId ? { ...bike, ...changes } : bike);
+      localStorage.setItem('rydo_bikes', JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
+
+  const deleteBike = useCallback((bikeId) => {
+    setBikes(prev => {
+      const updated = prev.filter(bike => bike.id !== bikeId);
+      localStorage.setItem('rydo_bikes', JSON.stringify(updated));
+      return updated;
+    });
+    setFavorites(prev => {
+      const updated = prev.filter(id => id !== bikeId);
+      localStorage.setItem('rydo_favorites', JSON.stringify(updated));
       return updated;
     });
   }, []);
@@ -160,6 +197,10 @@ export function RydoProvider({ children }) {
     bookings,
     addBooking,
     cancelBooking,
+    bikes,
+    addBike,
+    updateBike,
+    deleteBike,
     favorites,
     toggleFavorite,
     reviews,

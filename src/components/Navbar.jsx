@@ -12,6 +12,9 @@ const PRIMARY_NAV = [
 ];
 
 const SERVICE_LINKS = [
+  { label: 'My Dashboard', to: '/dashboard', icon: 'fa-gauge-high', desc: 'Bookings & saved rides', color: '#2563eb' },
+  { label: 'Saved Wishlist', to: '/wishlist', icon: 'fa-heart', desc: 'Your favorite bikes', color: '#ec4899' },
+  { label: 'Fleet Admin', to: '/admin', icon: 'fa-screwdriver-wrench', desc: 'Manage local bike listings', color: '#64748b' },
   { label: 'Loyalty Club', to: '/loyalty', icon: 'fa-crown', desc: 'Rydo Miles XP & Badges', color: '#f59e0b' },
   { label: 'Safety & SOS', to: '/safety', icon: 'fa-shield-halved', desc: 'Zero-Dep & 24/7 Roadside Beacon', color: '#10b981' },
   { label: 'Zero-Deposit KYC', to: '/kyc', icon: 'fa-id-card', desc: 'Instant DL & Aadhaar Clearance', color: '#3b82f6' },

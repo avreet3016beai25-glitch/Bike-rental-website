@@ -79,8 +79,8 @@ export default function LoginPage() {
   return (
     <main className="auth-layout">
       <section className="auth-story" aria-label="Ride with Rydo">
-        <video autoPlay muted loop playsInline poster="/bike.jpeg">
-          <source src="/make_another_video_of_a_hilly.mp4" type="video/mp4" />
+        <video autoPlay muted loop playsInline poster={`${import.meta.env.BASE_URL}bike.jpeg`}>
+          <source src={`${import.meta.env.BASE_URL}make_another_video_of_a_hilly.mp4`} type="video/mp4" />
         </video>
 
         <Link to="/home" className="auth-brand">

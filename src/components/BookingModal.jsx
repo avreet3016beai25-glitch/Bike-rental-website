@@ -1,95 +1,36 @@
-import React, { useState, useMemo } from 'react';
-import { CITIES_DATA, DEALS_DATA } from '../data/rydoData';
-import { getLocalDateString, calculateDaysDifference } from '../utils/dateUtils';
-import { useRydo } from '../context/RydoContext';
+import React, { useState } from 'react';
+import { getLocalDateString } from '../utils/dateUtils';
+import useBikeBooking from '../hooks/useBikeBooking';
 import InvoiceModal from './InvoiceModal';
 
 export default function BookingModal({ bike, initialCity, initialDates, onClose }) {
-  const { user, addBooking, showToast } = useRydo();
   const today = getLocalDateString(new Date());
-  const tomorrow = getLocalDateString(new Date(Date.now() + 86400000));
-
-  const [city, setCity] = useState(initialCity || 'bengaluru');
-  const [pickup, setPickup] = useState(initialDates ? initialDates.pickup : today);
-  const [dropoff, setDropoff] = useState(initialDates ? initialDates.dropoff : tomorrow);
-  const [addons, setAddons] = useState({ helmet: true, insurance: true, jacket: false });
-  const [coupon, setCoupon] = useState('');
-  const [appliedDeal, setAppliedDeal] = useState(null);
-  const [couponError, setCouponError] = useState('');
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [confirmedBooking, setConfirmedBooking] = useState(null);
+  const {
+    availableCities,
+    city,
+    setCity,
+    pickup,
+    setPickup,
+    dropoff,
+    setDropoff,
+    addons,
+    setAddons,
+    coupon,
+    setCoupon,
+    appliedDeal,
+    couponError,
+    isSuccess,
+    confirmedBooking,
+    bookingConflict,
+    days,
+    baseCost,
+    addonsTotal,
+    discountAmount,
+    grandTotal,
+    handleApplyCoupon,
+    handleConfirmBooking
+  } = useBikeBooking({ bike, initialCity, initialDates });
   const [showInvoice, setShowInvoice] = useState(false);
-
-  const days = useMemo(() => calculateDaysDifference(pickup, dropoff), [pickup, dropoff]);
-
-  const baseCost = bike.price * days;
-  const addonInsuranceCost = addons.insurance ? 149 * days : 0;
-  const addonJacketCost = addons.jacket ? 99 * days : 0;
-  const addonsTotal = addonInsuranceCost + addonJacketCost;
-
-  const discountAmount = useMemo(() => {
-    if (!appliedDeal) return 0;
-    if (appliedDeal.discountPercent) {
-      return Math.round((baseCost * appliedDeal.discountPercent) / 100);
-    }
-    if (appliedDeal.fixedDiscount) {
-      return Math.min(appliedDeal.fixedDiscount, baseCost);
-    }
-    return 0;
-  }, [appliedDeal, baseCost]);
-
-  const grandTotal = Math.max(0, baseCost + addonsTotal - discountAmount);
-
-  function handleApplyCoupon(e) {
-    if (e) e.preventDefault();
-    setCouponError('');
-    const clean = coupon.trim().toUpperCase();
-    if (!clean) {
-      setCouponError('Please enter a coupon code.');
-      return;
-    }
-
-    const found = DEALS_DATA.find(d => d.code === clean);
-    if (!found) {
-      setCouponError('Invalid coupon code. Try WEEKEND20, ZERODEP, or FIRSTRIDE.');
-      return;
-    }
-
-    if (found.minDays && days < found.minDays) {
-      setCouponError(`This coupon requires a minimum rental of ${found.minDays} days.`);
-      return;
-    }
-
-    setAppliedDeal(found);
-    showToast(`Coupon ${clean} applied successfully!`);
-  }
-
-  function handleConfirmBooking(e) {
-    e.preventDefault();
-
-    const bookingRecord = {
-      id: `RYDO-${Math.floor(100000 + Math.random() * 900000)}`,
-      bikeId: bike.id,
-      bikeName: bike.name,
-      bikeImage: bike.image,
-      city,
-      pickup,
-      dropoff,
-      days,
-      addons,
-      discount: discountAmount,
-      coupon: appliedDeal ? appliedDeal.code : null,
-      total: grandTotal,
-      bookedAt: new Date().toISOString(),
-      userName: user ? user.name : 'Rydo Explorer',
-      userEmail: user ? user.email : 'guest@rydo.in'
-    };
-
-    addBooking(bookingRecord);
-    setConfirmedBooking(bookingRecord);
-    setIsSuccess(true);
-    showToast(`Reservation confirmed for ${bike.name}!`);
-  }
 
   return (
     <>
@@ -128,12 +69,15 @@ export default function BookingModal({ bike, initialCity, initialDates, onClose 
                     <i className="fa-solid fa-location-dot" /> Pickup City Hub
                   </label>
                   <select value={city} onChange={e => setCity(e.target.value)} required>
-                    {CITIES_DATA.map(c => (
+                    {availableCities.map(c => (
                       <option key={c.id} value={c.id}>
                         {`${c.name} · ${c.hub.split(',')[0]}`}
                       </option>
                     ))}
                   </select>
+                  <small className="booking-availability-note">
+                    Available in {availableCities.length} pickup {availableCities.length === 1 ? 'city' : 'cities'}.
+                  </small>
                 </div>
 
                 <div className="modal-field">
@@ -162,6 +106,12 @@ export default function BookingModal({ bike, initialCity, initialDates, onClose 
                   />
                 </div>
               </div>
+
+              {bookingConflict && (
+                <p className="booking-conflict-note" role="alert">
+                  This bike is already reserved in this city from {bookingConflict.pickup} to {bookingConflict.dropoff}. Choose different dates.
+                </p>
+              )}
 
               <div className="addons-box">
                 <h4>Recommended Trip Add-ons</h4>
@@ -242,7 +192,7 @@ export default function BookingModal({ bike, initialCity, initialDates, onClose 
                 </div>
               </div>
 
-              <button type="submit" className="btn-primary modal-confirm-btn">
+              <button type="submit" className="btn-primary modal-confirm-btn" disabled={Boolean(bookingConflict)}>
                 <i className="fa-solid fa-lock" /> Confirm Reservation
               </button>
             </form>

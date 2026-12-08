@@ -758,6 +758,11 @@ footer {
 .booking-item-info { flex: 1; }
 .booking-id-tag { display: flex; gap: 8px; align-items: center; font-size: 11px; font-weight: 800; margin-bottom: 2px; }
 .city-tag { background: rgba(37, 99, 235, 0.12); color: var(--primary); padding: 2px 6px; border-radius: 4px; }
+.booking-status-chip { padding: 2px 6px; border-radius: 999px; font-size: 10px; text-transform: uppercase; }
+.booking-status-chip.confirmed { background: #dcfce7; color: #166534; }
+.booking-status-chip.completed { background: rgba(148, 163, 184, 0.18); color: var(--text-muted); }
+.booking-availability-note { display: block; margin-top: 5px; color: var(--text-muted); font-size: 11px; }
+.booking-conflict-note { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: rgba(239, 68, 68, 0.1); color: #dc2626; font-size: 12px; font-weight: 650; }
 .booking-item-info h3 { font-size: 15px; margin-bottom: 3px; }
 .booking-item-info p { font-size: 12px; color: var(--text-muted); }
 .booking-total-row { font-size: 12px; margin-top: 4px; }
@@ -819,6 +824,8 @@ footer {
 }
 
 .live-avail-pulse { display: inline-flex; align-items: center; gap: 6px; color: #10b981; font-weight: 700; font-size: 11px; }
+.live-avail-pulse.is-unavailable { color: #dc2626; }
+.live-avail-pulse.is-unavailable .pulse-dot { background: #dc2626; box-shadow: none; animation: none; }
 .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); animation: pulseGreen 1.8s infinite; }
 
 @keyframes pulseGreen {
@@ -856,7 +863,26 @@ footer {
 .compare-th-img { width: 90px; height: 60px; object-fit: cover; border-radius: 8px; margin-bottom: 6px; }
 .compare-th-title { font-size: 14px; font-weight: 700; }
 .compare-th-price { color: var(--primary); font-size: 13px; }
+.compare-best-value { display: inline-block; margin-top: 5px; padding: 3px 8px; border-radius: 999px; background: rgba(34, 197, 94, 0.14); color: #15803d; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+.best-value-cell { background: rgba(34, 197, 94, 0.1); color: #15803d; font-weight: 800; }
+.best-value-cell strong { display: block; font-size: 10px; text-transform: uppercase; }
 .compare-book-btn { padding: 6px 14px; font-size: 12px; }
+
+.matcher-preferences { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 14px; margin: 20px 0; }
+.matcher-preferences .modal-field { margin: 0; }
+.recommendation-results { margin-top: 22px; }
+.recommendation-results > h3 { margin-bottom: 12px; font-size: 16px; }
+.recommendation-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.recommendation-card { overflow: hidden; border: 1px solid var(--border-color); border-radius: 16px; background: var(--card-bg); }
+.recommendation-card > img { display: block; width: 100%; height: 130px; object-fit: cover; }
+.recommendation-card-body { padding: 14px; }
+.recommendation-card-body h4 { margin: 6px 0; }
+.recommendation-card-body p { min-height: 42px; margin-bottom: 10px; color: var(--text-muted); font-size: 12px; }
+.recommendation-card-meta { display: flex; justify-content: space-between; margin-bottom: 12px; }
+.recommendation-card-meta strong { color: var(--primary); }
+.recommendation-card-meta span { color: #d97706; font-size: 12px; }
+.recommendation-card-body .btn-primary { width: 100%; }
+.matcher-empty-state { padding: 16px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); color: var(--text-main); }
 
 /* --- INVOICE MODAL --- */
 .invoice-backdrop { background: rgba(0, 0, 0, 0.8); }

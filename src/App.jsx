@@ -23,6 +23,9 @@ import SafetyPage from './pages/SafetyPage';
 import KycPage from './pages/KycPage';
 import ContactPage from './pages/ContactPage';
 import LoginPage from './pages/LoginPage';
+import DashboardPage from './pages/DashboardPage';
+import WishlistPage from './pages/WishlistPage';
+import AdminPage from './pages/AdminPage';
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -83,6 +86,10 @@ export default function App() {
 
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/contact.html" element={<Navigate to="/contact" replace />} />
+
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/wishlist" element={<WishlistPage />} />
+            <Route path="/admin" element={<AdminPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/home" replace />} />

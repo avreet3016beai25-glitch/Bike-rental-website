@@ -218,6 +218,8 @@ body.theme-dark .navbar.is-scrolled {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
   z-index: 1050;
   animation: navDropFade 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }

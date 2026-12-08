@@ -73,6 +73,7 @@ export const BIKES_DATA = [
     id: 're-classic-350',
     name: 'Royal Enfield Classic 350',
     category: 'cruiser',
+    fuelType: 'Petrol',
     cc: '349 cc',
     mileage: '35 km/l',
     mileageNum: 35,
@@ -91,6 +92,7 @@ export const BIKES_DATA = [
     id: 'ktm-duke-390',
     name: 'KTM Duke 390',
     category: 'sports',
+    fuelType: 'Petrol',
     cc: '373 cc',
     mileage: '28 km/l',
     mileageNum: 28,
@@ -109,6 +111,7 @@ export const BIKES_DATA = [
     id: 'yamaha-r15-v4',
     name: 'Yamaha YZF R15 V4',
     category: 'sports',
+    fuelType: 'Petrol',
     cc: '155 cc',
     mileage: '45 km/l',
     mileageNum: 45,
@@ -127,6 +130,7 @@ export const BIKES_DATA = [
     id: 'ather-450x',
     name: 'Ather 450X Gen 3',
     category: 'electric',
+    fuelType: 'Electric',
     cc: '105 km Range',
     mileage: '105 km/charge',
     mileageNum: 999,
@@ -145,6 +149,7 @@ export const BIKES_DATA = [
     id: 'honda-activa-6g',
     name: 'Honda Activa 6G',
     category: 'commuter',
+    fuelType: 'Petrol',
     cc: '109 cc',
     mileage: '55 km/l',
     mileageNum: 55,
@@ -163,6 +168,7 @@ export const BIKES_DATA = [
     id: 're-himalayan-450',
     name: 'Royal Enfield Himalayan 450',
     category: 'adventure',
+    fuelType: 'Petrol',
     cc: '452 cc',
     mileage: '28 km/l',
     mileageNum: 28,
@@ -181,6 +187,7 @@ export const BIKES_DATA = [
     id: 'tvs-apache-200',
     name: 'TVS Apache RTR 200 4V',
     category: 'sports',
+    fuelType: 'Petrol',
     cc: '197 cc',
     mileage: '38 km/l',
     mileageNum: 38,
@@ -199,6 +206,7 @@ export const BIKES_DATA = [
     id: 'pulsar-ns200',
     name: 'Bajaj Pulsar NS200',
     category: 'sports',
+    fuelType: 'Petrol',
     cc: '199 cc',
     mileage: '35 km/l',
     mileageNum: 35,
@@ -217,6 +225,7 @@ export const BIKES_DATA = [
     id: 'honda-cb350-rs',
     name: 'Honda CB350 RS',
     category: 'cruiser',
+    fuelType: 'Petrol',
     cc: '348 cc',
     mileage: '36 km/l',
     mileageNum: 36,
@@ -443,58 +452,6 @@ export const COCKPIT_BIKES = [
   { id: 'duke-390', name: 'KTM Duke 390', maxRpm: 10000, topSpeed: 167, power: '43.5 bhp', torque: '37 Nm', cc: '373 cc' },
   { id: 'cbr650r', name: 'Honda CBR650R', maxRpm: 11000, topSpeed: 210, power: '86 bhp', torque: '63 Nm', cc: '648 cc' }
 ];
-
-export const MATCHER_QUESTIONS = [
-  {
-    key: 'purpose',
-    label: "1. What's your primary riding purpose?",
-    options: [
-      { val: 'weekend', label: 'Weekend Getaway', icon: 'fa-tent' },
-      { val: 'commute', label: 'Daily Commute', icon: 'fa-building' },
-      { val: 'adventure', label: 'Long Adventure Tour', icon: 'fa-mountain' },
-      { val: 'experience', label: 'Experience a Superbike', icon: 'fa-fire' }
-    ]
-  },
-  {
-    key: 'skill',
-    label: '2. Your riding skill level?',
-    options: [
-      { val: 'beginner', label: 'Beginner (< 1 year)', icon: 'fa-seedling' },
-      { val: 'intermediate', label: 'Intermediate (1–3 yrs)', icon: 'fa-user' },
-      { val: 'advanced', label: 'Advanced Rider', icon: 'fa-star' },
-      { val: 'expert', label: 'Professional / Track', icon: 'fa-trophy' }
-    ]
-  },
-  {
-    key: 'budget',
-    label: '3. Daily rental budget?',
-    options: [
-      { val: 'economy', label: 'Economy (< ₹600/day)', icon: 'fa-piggy-bank' },
-      { val: 'standard', label: 'Standard (₹600–₹900)', icon: 'fa-wallet' },
-      { val: 'premium', label: 'Premium (₹900–₹1500)', icon: 'fa-gem' },
-      { val: 'luxury', label: 'Luxury (₹1500+)', icon: 'fa-crown' }
-    ]
-  }
-];
-
-export const MATCH_MATRIX = {
-  'weekend-beginner-economy': 're-classic-350',
-  'weekend-beginner-standard': 'honda-cb350-rs',
-  'weekend-intermediate-standard': 'honda-cb350-rs',
-  'weekend-intermediate-premium': 're-classic-350',
-  'weekend-advanced-premium': 're-himalayan-450',
-  'adventure-beginner-standard': 're-classic-350',
-  'adventure-intermediate-premium': 're-himalayan-450',
-  'adventure-advanced-premium': 're-himalayan-450',
-  'adventure-expert-luxury': 'ktm-duke-390',
-  'commute-beginner-economy': 'ather-450x',
-  'commute-intermediate-economy': 'honda-activa-6g',
-  'commute-intermediate-standard': 'pulsar-ns200',
-  'commute-advanced-standard': 'tvs-apache-200',
-  'experience-advanced-premium': 'ktm-duke-390',
-  'experience-expert-luxury': 'ktm-duke-390',
-  'experience-intermediate-premium': 'ktm-duke-390'
-};
 
 export const MATCH_DESCRIPTIONS = {
   're-classic-350': 'The perfect companion for scenic weekend getaways and relaxed cruising. Timeless styling meets low-stress riding.',

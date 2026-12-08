@@ -1,17 +1,18 @@
 import React, { useState, useMemo } from 'react';
-import { BIKES_DATA } from '../../data/rydoData';
 import { useRydo } from '../../context/RydoContext';
 
 export default function FuelEstimator() {
-  const { setFleetFilter } = useRydo();
+  const { bikes, setFleetFilter } = useRydo();
   const [distance, setDistance] = useState(200);
   const [bikeId, setBikeId] = useState('re-classic-350');
   const fuelRate = 102;
 
   const selectedBike = useMemo(
-    () => BIKES_DATA.find(b => b.id === bikeId) || BIKES_DATA[0],
-    [bikeId]
+    () => bikes.find(b => b.id === bikeId) || bikes[0] || null,
+    [bikes, bikeId]
   );
+
+  if (!selectedBike) return null;
 
   const isElectric = selectedBike.category === 'electric';
   const litersNeeded = isElectric ? 0 : Math.round((distance / selectedBike.mileageNum) * 10) / 10;
@@ -60,11 +61,11 @@ export default function FuelEstimator() {
               <i className="fa-solid fa-motorcycle" /> Select Motorcycle:
             </label>
             <select
-              value={bikeId}
+              value={selectedBike.id}
               onChange={e => setBikeId(e.target.value)}
               className="calc-select"
             >
-              {BIKES_DATA.map(b => (
+              {bikes.map(b => (
                 <option key={b.id} value={b.id}>
                   {`${b.name} (${b.mileage}) - ₹${b.price}/day`}
                 </option>

@@ -86,10 +86,10 @@ export default function HomePage() {
           muted
           loop
           playsInline
-          poster="/bike.jpeg"
+          poster={`${import.meta.env.BASE_URL}bike.jpeg`}
           aria-label="Motorcycle ride video"
         >
-          <source src="/realistic_motorbike_in_mountai.mp4" type="video/mp4" />
+          <source src={`${import.meta.env.BASE_URL}realistic_motorbike_in_mountai.mp4`} type="video/mp4" />
         </video>
 
         <div className="hero-main">

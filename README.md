@@ -1,54 +1,33 @@
-# Rydo Bike Rental Website
+# Rydo – Premium Bike Rentals in India
 
-Rydo is a responsive front-end demo for exploring bike rentals, pickup cities, offers, and road-trip features across India. The site is built with HTML, CSS, and React 18 loaded from CDNs; it does not require a build step or package installation.
-
-## Pages
-
-| File | Description |
-| --- | --- |
-| `index.html` | Branded video loading page and entry point |
-| `home.html` | Main page with bike search, fleet, booking, and interactive ride tools |
-| `deals.html` | Rental offers and coupon codes |
-| `cities.html` | Pickup cities and location details |
-| `routes.html` | Featured motorcycle routes and elevation profiles |
-| `loyalty.html` | Rider points, tiers, badges, and rewards |
-| `safety.html` | Safety information and SOS demo |
-| `kyc.html` | Identity verification flow demo |
-| `contact.html` | FAQs and support-ticket demo |
-| `login.html` | Sign-in and registration demo |
-| `loading.html` | Alternate branded loading page |
-
-## Features
-
-- Responsive layouts with light and dark theme support.
-- Search and filter the bike fleet by city, category, and favorites; compare bikes.
-- Interactive booking flow with date validation, add-ons, promo codes, booking history, and printable invoices.
-- Fuel-cost estimator, customer reviews, and a ride-help assistant.
-- City and station information, deal listings, and route planning.
-- Cockpit simulator, ride matcher, loyalty rewards, KYC, safety, and contact-page demos.
-- Browser local storage for demo preferences and data such as bookings, reviews, and account state.
-
-This is a front-end demonstration. Authentication, reservations, payments, KYC, and support tickets are not connected to a production backend.
+Rydo is a responsive bike-rental frontend built with React 18, React Router, and Vite. Existing branding, styles, images, and rental content are reused; the HTML pages and `github-backup/` folder are retained as legacy/reference files. The React app is served from the root `index.html` and renders from `src/main.jsx`.
 
 ## Run locally
 
-No dependencies need to be installed. Serve the project directory with Python:
-
 ```powershell
-python -m http.server 8000
+npm ci
+npm run dev
 ```
 
-Then open <http://localhost:8000/> to load `index.html`, or visit <http://localhost:8000/home.html> directly. VS Code Live Server can also be used.
-
-## Media files
-
-Keep the video files and `bike.jpeg` beside the HTML files so local media references continue to work. The `.mp4` assets are stored with Git LFS. When cloning the repository, install Git LFS before cloning or run:
+Vite prints the local URL. Create and preview a production build with:
 
 ```powershell
-git lfs install
-git lfs pull
+npm run build
+npm run preview
 ```
 
-## External resources
+## Features
 
-Google Fonts, Font Awesome, React 18, and ReactDOM are loaded from CDNs. An internet connection is needed for these resources.
+- Fleet search, city/category filters, sorting, wishlist, and side-by-side comparison for up to three bikes.
+- Date-validated booking quotes, coupons, add-ons, browser-local booking conflict checks, confirmations, and invoices.
+- My Rydo dashboard with upcoming/previous rides, details, cancellations, and saved bikes.
+- Local fleet admin for adding, editing, and deleting bike listings.
+- Budget/category recommendations, persistent light/dark theme, and existing routes, loyalty, safety, KYC, and support demos.
+
+Bookings, wishlist, theme, and admin fleet edits use `localStorage` in the current browser. There is no backend, shared account data, payment processing, or secure admin authentication; the admin screen is a frontend demo.
+
+## Deployment
+
+For Vercel, use the Vite preset, build command `npm run build`, and output directory `dist`.
+
+GitHub Pages builds set `GITHUB_ACTIONS=true` in the workflow, which configures Vite's repository subpath. Other hosts use the site root.

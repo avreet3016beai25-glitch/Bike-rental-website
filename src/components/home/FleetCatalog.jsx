@@ -1,11 +1,13 @@
 import React, { useState, useMemo } from 'react';
-import { BIKES_DATA } from '../../data/rydoData';
+import { CITIES_DATA } from '../../data/rydoData';
 import { useRydo } from '../../context/RydoContext';
 import BikeCompareModal from '../BikeCompareModal';
 import BookingModal from '../BookingModal';
+import BikeCard from './BikeCard';
+import { findBookingConflict } from '../../utils/bookingUtils';
 
 export default function FleetCatalog() {
-  const { favorites, toggleFavorite, fleetFilter, setFleetFilter, showToast } = useRydo();
+  const { bikes, bookings, favorites, toggleFavorite, fleetFilter, setFleetFilter, showToast } = useRydo();
 
   const [activeCategory, setActiveCategory] = useState('all');
   const [sortBy, setSortBy] = useState('featured');
@@ -26,11 +28,10 @@ export default function FleetCatalog() {
     showToast('Filter cleared. Showing all cities.');
   }
 
-  function handleToggleFavorite(bikeId, e) {
-    e.stopPropagation();
+  function handleToggleFavorite(bikeId) {
     const wasFav = favorites.includes(bikeId);
     toggleFavorite(bikeId);
-    const bike = BIKES_DATA.find(b => b.id === bikeId);
+    const bike = bikes.find(b => b.id === bikeId);
     if (!wasFav) {
       showToast(`Added ${bike ? bike.name : 'bike'} to favorites ♥`);
     } else {
@@ -38,8 +39,7 @@ export default function FleetCatalog() {
     }
   }
 
-  function toggleCompareBike(bikeId, e) {
-    e.stopPropagation();
+  function toggleCompareBike(bikeId) {
     if (compareIds.includes(bikeId)) {
       setCompareIds(compareIds.filter(id => id !== bikeId));
     } else {
@@ -53,17 +53,17 @@ export default function FleetCatalog() {
   }
 
   const categories = [
-    { id: 'all', label: 'All Bikes', count: BIKES_DATA.length },
-    { id: 'favorites', label: 'Favorites ♥', count: favorites.length },
-    { id: 'cruiser', label: 'Cruisers', count: BIKES_DATA.filter(b => b.category === 'cruiser').length },
-    { id: 'sports', label: 'Sports', count: BIKES_DATA.filter(b => b.category === 'sports').length },
-    { id: 'adventure', label: 'Adventure', count: BIKES_DATA.filter(b => b.category === 'adventure').length },
-    { id: 'electric', label: 'Electric', count: BIKES_DATA.filter(b => b.category === 'electric').length },
-    { id: 'commuter', label: 'Commuter', count: BIKES_DATA.filter(b => b.category === 'commuter').length }
+    { id: 'all', label: 'All Bikes', count: bikes.length },
+    { id: 'favorites', label: 'Favorites ♥', count: bikes.filter(b => favorites.includes(b.id)).length },
+    { id: 'cruiser', label: 'Cruisers', count: bikes.filter(b => b.category === 'cruiser').length },
+    { id: 'sports', label: 'Sports', count: bikes.filter(b => b.category === 'sports').length },
+    { id: 'adventure', label: 'Adventure', count: bikes.filter(b => b.category === 'adventure').length },
+    { id: 'electric', label: 'Electric', count: bikes.filter(b => b.category === 'electric').length },
+    { id: 'commuter', label: 'Commuter', count: bikes.filter(b => b.category === 'commuter').length }
   ];
 
   const filteredBikes = useMemo(() => {
-    return BIKES_DATA.filter(bike => {
+    return bikes.filter(bike => {
       const matchesSearch =
         bike.name.toLowerCase().includes(search.toLowerCase()) ||
         bike.tag.toLowerCase().includes(search.toLowerCase()) ||
@@ -85,7 +85,7 @@ export default function FleetCatalog() {
       if (sortBy === 'rating') return b.rating - a.rating;
       return 0;
     });
-  }, [search, activeCategory, sortBy, cityFilter, favorites]);
+  }, [bikes, search, activeCategory, sortBy, cityFilter, favorites]);
 
   return (
     <div className="fleet-interactive-container">
@@ -160,72 +160,28 @@ export default function FleetCatalog() {
       {filteredBikes.length > 0 ? (
         <div className="fleet-grid">
           {filteredBikes.map(bike => {
-            const isFav = favorites.includes(bike.id);
-            const isCompared = compareIds.includes(bike.id);
+            const isUnavailable = Boolean(selectedDates && findBookingConflict(bookings, {
+              bikeId: bike.id,
+              city: cityFilter,
+              pickup: selectedDates.pickup,
+              dropoff: selectedDates.dropoff
+            }));
             return (
-              <div key={bike.id} className="bike-card">
-                <span className="bike-tag">{bike.tag}</span>
-                <button
-                  type="button"
-                  className={`wishlist-btn${isFav ? ' is-fav' : ''}`}
-                  onClick={e => handleToggleFavorite(bike.id, e)}
-                  title={isFav ? 'Remove from favorites' : 'Add to favorites'}
-                >
-                  <i className={`fa-${isFav ? 'solid' : 'regular'} fa-heart`} />
-                </button>
-                <img src={bike.image} alt={bike.name} className="bike-image" loading="lazy" />
-
-                <div className="bike-details">
-                  <div className="bike-header-row">
-                    <h3 className="bike-title">{bike.name}</h3>
-                    <div className="bike-rating-badge">
-                      <i className="fa-solid fa-star" />
-                      {` ${bike.rating}`}
-                    </div>
-                  </div>
-
-                  <div className="bike-specs">
-                    <span>
-                      <i className="fa-solid fa-gauge-high" /> {bike.cc}
-                    </span>
-                    <span>
-                      <i className="fa-solid fa-gas-pump" /> {bike.mileage}
-                    </span>
-                    <span>
-                      <i className="fa-solid fa-gears" /> {bike.transmission}
-                    </span>
-                  </div>
-
-                  <div className="compare-quick-toggle">
-                    <button
-                      type="button"
-                      className={`btn-compare-pill${isCompared ? ' is-compared' : ''}`}
-                      onClick={e => toggleCompareBike(bike.id, e)}
-                    >
-                      <i className={`fa-solid ${isCompared ? 'fa-check' : 'fa-scale-balanced'}`} />
-                      {isCompared ? ' In Comparison' : ' Compare'}
-                    </button>
-                    <span className="live-avail-pulse">
-                      <span className="pulse-dot" />
-                      Instant Key Handover
-                    </span>
-                  </div>
-
-                  <div className="price-row">
-                    <div className="price-box">
-                      <span className="amount">{`₹${bike.price}`}</span>
-                      <span className="unit">per day · 0 deposit</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn-secondary book-trigger-btn"
-                      onClick={() => setBookingBike(bike)}
-                    >
-                      Book Now
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <BikeCard
+                key={bike.id}
+                bike={bike}
+                isFavorite={favorites.includes(bike.id)}
+                isCompared={compareIds.includes(bike.id)}
+                availabilityAvailable={!isUnavailable}
+                availabilityLabel={isUnavailable
+                  ? 'Unavailable for dates'
+                  : cityFilter
+                  ? `Available in ${CITIES_DATA.find(city => city.id === cityFilter)?.name || cityFilter}`
+                  : `Available in ${bike.cities.length} cities`}
+                onToggleFavorite={handleToggleFavorite}
+                onToggleCompare={toggleCompareBike}
+                onBook={setBookingBike}
+              />
             );
           })}
         </div>

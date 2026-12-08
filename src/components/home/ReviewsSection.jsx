@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { BIKES_DATA, CITIES_DATA } from '../../data/rydoData';
+import { CITIES_DATA } from '../../data/rydoData';
 import { useRydo } from '../../context/RydoContext';
 
 function AddReviewModal({ onClose }) {
-  const { addReview, showToast } = useRydo();
+  const { bikes, addReview, showToast } = useRydo();
   const [name, setName] = useState('');
   const [city, setCity] = useState('Bengaluru');
-  const [bike, setBike] = useState(BIKES_DATA[0].name);
+  const [bike, setBike] = useState(() => bikes[0]?.name || '');
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
 
@@ -70,7 +70,7 @@ function AddReviewModal({ onClose }) {
             <div className="modal-field">
               <label>Motorcycle Rented</label>
               <select value={bike} onChange={e => setBike(e.target.value)}>
-                {BIKES_DATA.map(b => (
+                {bikes.map(b => (
                   <option key={b.id} value={b.name}>
                     {b.name}
                   </option>

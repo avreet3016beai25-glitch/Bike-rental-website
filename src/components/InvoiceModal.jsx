@@ -1,8 +1,10 @@
 import React from 'react';
-import { BIKES_DATA } from '../data/rydoData';
+import { useRydo } from '../context/RydoContext';
 
 export default function InvoiceModal({ booking, onClose }) {
-  const bike = BIKES_DATA.find(b => b.id === booking.bikeId) || {};
+  const { bikes } = useRydo();
+  const bike = bikes.find(b => b.id === booking.bikeId);
+  const pricePerDay = booking.pricePerDay ?? bike?.price ?? 899;
   const gst = Math.round(booking.total * 0.18);
   const netAmount = booking.total - gst;
 
@@ -67,9 +69,9 @@ export default function InvoiceModal({ booking, onClose }) {
               <tr>
                 <td>{`${booking.bikeName} (Self-Drive Rental)`}</td>
                 <td>997311</td>
-                <td>{`₹${bike.price || 899}`}</td>
+                <td>{`₹${pricePerDay}`}</td>
                 <td>{`${booking.days} Days`}</td>
-                <td>{`₹${(bike.price || 899) * booking.days}`}</td>
+                <td>{`₹${pricePerDay * booking.days}`}</td>
               </tr>
               {booking.addons && booking.addons.insurance && (
                 <tr>

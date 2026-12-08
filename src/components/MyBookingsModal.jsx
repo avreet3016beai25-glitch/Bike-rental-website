@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRydo } from '../context/RydoContext';
 import InvoiceModal from './InvoiceModal';
+import { getLocalDateString } from '../utils/dateUtils';
 
 export default function MyBookingsModal({ onClose }) {
   const { bookings, cancelBooking } = useRydo();
   const [selectedInvoiceBooking, setSelectedInvoiceBooking] = useState(null);
+  const today = getLocalDateString(new Date());
 
   function handleCancel(id) {
     if (window.confirm('Are you sure you want to cancel this reservation? Full refund applies.')) {
@@ -25,6 +27,9 @@ export default function MyBookingsModal({ onClose }) {
             <div className="modal-badge">RESERVATIONS</div>
             <h2>My Rydo Rides</h2>
             <p>Manage active bike rentals and access digital invoices.</p>
+            <Link to="/dashboard" className="btn-secondary dashboard-from-rides" onClick={onClose}>
+              Open full dashboard
+            </Link>
           </div>
 
           {bookings.length > 0 ? (
@@ -36,6 +41,9 @@ export default function MyBookingsModal({ onClose }) {
                     <div className="booking-id-tag">
                       <span>{b.id}</span>
                       <span className="city-tag">{b.city.toUpperCase()}</span>
+                      <span className={`booking-status-chip ${(b.dropoff < today ? 'completed' : 'confirmed')}`}>
+                        {b.dropoff < today ? 'Completed' : b.status || 'Confirmed'}
+                      </span>
                     </div>
                     <h3>{b.bikeName}</h3>
                     <p>
