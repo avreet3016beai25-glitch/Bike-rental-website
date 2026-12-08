@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import {
-  BrowserRouter,
+  HashRouter,
   Routes,
   Route,
   Navigate,
@@ -48,7 +48,7 @@ function AppLayout() {
 export default function App() {
   return (
     <RydoProvider>
-      <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <HashRouter>
         <ScrollManager />
         <Routes>
           <Route path="/" element={<LoadingPage />} />
@@ -88,7 +88,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
         <ToastContainer />
-      </BrowserRouter>
+      </HashRouter>
     </RydoProvider>
   );
 }
