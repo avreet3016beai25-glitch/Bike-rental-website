@@ -365,7 +365,8 @@
 .auth-form { display: grid; gap: 16px; }
 .auth-field { display: grid; gap: 7px; }
 .auth-field label { color: #334155; font-size: 13px; font-weight: 700; }
-.auth-field input {
+.auth-field input,
+.auth-field select {
   width: 100%;
   height: 49px;
   padding: 0 14px;
@@ -377,7 +378,8 @@
   font-size: 14px;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
-.auth-field input:focus { border-color: #3b82f6; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.13); }
+.auth-field input:focus,
+.auth-field select:focus { border-color: #3b82f6; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.13); }
 .auth-error { color: #b91c1c; font-size: 12px; font-weight: 600; }
 .check-label { display: inline-flex; align-items: flex-start; gap: 8px; line-height: 1.5; font-size: 13px; color: #475569; }
 .check-label input { width: 15px; height: 15px; margin: 2px 0 0; accent-color: #2563eb; }
@@ -875,4 +877,963 @@ body.theme-dark .sos-radar-animation-box { background: rgba(0, 0, 0, 0.5); }
   .admin-bike-info { width: calc(100% - 100px); flex: 1 1 60%; }
   .admin-bike-price { margin-left: 84px; }
   .admin-bike-actions { margin-left: auto; }
+}
+
+/* ==========================================================================
+   PPT FEATURE EXTENSIONS (FILTER PANEL, DETAILS, BOOKING FLOW, STRIPE, WS, RBAC)
+   ========================================================================== */
+.fleet-telemetry-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ws-status-tag,
+.api-source-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+.ws-status-tag .pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+}
+
+.filter-panel {
+  margin-bottom: 22px;
+}
+
+.filter-panel-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-end;
+  padding: 16px;
+  margin-top: 12px;
+  border-radius: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+}
+
+.filter-control-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 170px;
+}
+
+.filter-control-item label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.filter-price-item {
+  flex: 1;
+  min-width: 220px;
+}
+
+.price-range-slider {
+  width: 100%;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.fleet-loading-state {
+  padding: 64px 20px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.fleet-loading-state i {
+  font-size: 28px;
+  color: var(--primary);
+  margin-bottom: 10px;
+}
+
+.bike-live-units-badge,
+.bike-maintenance-badge {
+  position: absolute;
+  top: 16px;
+  right: 58px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(15, 23, 42, 0.8);
+  color: #34d399;
+  backdrop-filter: blur(8px);
+}
+
+.bike-live-units-badge .pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+}
+
+.bike-maintenance-badge {
+  background: rgba(239, 68, 68, 0.9);
+  color: #fff;
+}
+
+.bike-image-link,
+.bike-title-link {
+  text-decoration: none;
+  color: inherit;
+}
+
+.bike-card-cta-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-cart-icon,
+.btn-details-link {
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--input-bg);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.btn-cart-icon:hover:not(:disabled),
+.btn-details-link:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.browse-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+/* Bike Details Page */
+.details-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 22px;
+}
+
+.details-breadcrumb a {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.bike-details-layout {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 30px;
+  align-items: start;
+}
+
+.bike-details-hero-img {
+  width: 100%;
+  height: 380px;
+  object-fit: cover;
+  border-radius: 22px;
+  border: 1px solid var(--border-color);
+}
+
+.bike-details-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.bike-details-badges .badge-pill {
+  margin-bottom: 0;
+}
+
+.bike-specs-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.spec-tile {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.spec-tile span {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.spec-tile strong {
+  font-size: 14px;
+}
+
+.bike-details-booking-panel {
+  padding: 26px;
+  border-radius: 22px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);
+}
+
+.details-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.details-subtitle {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.wishlist-inline-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--input-bg);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.wishlist-inline-btn.is-fav {
+  color: #ec4899;
+  border-color: rgba(236, 72, 153, 0.4);
+}
+
+.details-price-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(37, 99, 235, 0.07);
+}
+
+.details-price-banner .amount {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--primary);
+}
+
+.details-form-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.details-form-box label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.details-form-box select,
+.details-form-box input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--input-bg);
+  color: var(--text-main);
+}
+
+.details-dates-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.details-estimate-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.details-cta-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.details-included-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.details-included-list i {
+  color: #10b981;
+  margin-right: 6px;
+}
+
+.details-reviews-section {
+  margin-top: 42px;
+}
+
+.details-reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.details-review-card {
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+}
+
+.details-review-card .review-top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.details-review-card p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+/* Booking Stepper & Stripe Checkout */
+.booking-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.booking-step-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.booking-step-pill.is-active {
+  border-color: var(--primary);
+  background: rgba(37, 99, 235, 0.09);
+  color: var(--primary);
+}
+
+.booking-step-pill.is-done {
+  border-color: #10b981;
+  color: #10b981;
+}
+
+.booking-step-pill .step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.2);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+}
+
+.booking-step-pill.is-active .step-num {
+  background: var(--primary);
+  color: #fff;
+}
+
+.booking-step-pill.is-done .step-num {
+  background: #10b981;
+  color: #fff;
+}
+
+.booking-page-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 0.65fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.booking-step-card,
+.stripe-checkout-card {
+  padding: 26px;
+  border-radius: 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+}
+
+.booking-step-card h2 {
+  margin-bottom: 18px;
+}
+
+.redux-cart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cart-banner-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.redux-cart-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+}
+
+.redux-cart-row img {
+  width: 68px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.redux-cart-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.redux-cart-info span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.booking-step-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+
+.kyc-status-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.08);
+  font-size: 13px;
+}
+
+.stripe-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.stripe-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #635bff;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.stripe-amount-pill {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(37, 99, 235, 0.08);
+  text-align: right;
+}
+
+.stripe-amount-pill span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.stripe-amount-pill strong {
+  font-size: 20px;
+  color: var(--primary);
+}
+
+.payment-method-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.payment-method-tab {
+  padding: 11px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--input-bg);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.payment-method-tab.is-active {
+  border-color: #635bff;
+  background: rgba(99, 91, 255, 0.1);
+  color: #635bff;
+}
+
+.stripe-element-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stripe-element-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.stripe-element-fields input,
+.stripe-element-fields select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--input-bg);
+  color: var(--text-main);
+}
+
+.stripe-card-input-wrap {
+  position: relative;
+}
+
+.card-brand-chip {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.stripe-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.stripe-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.stripe-checkout-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+/* Live Pickup Tracker */
+.pickup-tracker-card {
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  margin-bottom: 14px;
+}
+
+.pickup-tracker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.ws-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #10b981;
+  margin-bottom: 6px;
+}
+
+.ws-live-pill .pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.pickup-pin-code {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--primary);
+}
+
+.pickup-eta-box {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.1);
+  text-align: right;
+}
+
+.pickup-eta-box span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pickup-eta-box strong {
+  color: #10b981;
+}
+
+.pickup-stages-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pickup-stage-step {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.pickup-stage-step.is-done,
+.pickup-stage-step.is-active {
+  opacity: 1;
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.pickup-stage-step.is-active {
+  border-color: var(--primary);
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.pickup-stage-step span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pickup-tracker-actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Dashboard Nested Tabs & Profile */
+.dashboard-nested-tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.dashboard-tab-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dashboard-tab-link.is-active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 20px;
+}
+
+.profile-role-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.profile-role-row .badge-pill {
+  margin-bottom: 0;
+}
+
+.profile-quick-links {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+/* Admin Analytics, Maintenance & RBAC */
+.admin-role-switcher {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-analytics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.analytics-bars-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.analytics-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.analytics-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+
+.analytics-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), var(--secondary));
+}
+
+.analytics-city-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+}
+
+.analytics-city-row span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.analytics-city-metrics {
+  text-align: right;
+}
+
+.maint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.maint-operational {
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+}
+
+.maint-due-soon {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.maint-in-maintenance {
+  background: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
+}
+
+.maintenance-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.maint-select {
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.maint-tech-note {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.rbac-gate-card {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 36px;
+  border-radius: 24px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  text-align: center;
+}
+
+.rbac-gate-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  margin: 0 auto 16px;
+}
+
+.rbac-role-matrix {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 22px 0;
+  text-align: left;
+}
+
+.rbac-role-item {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rbac-role-item span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.rbac-gate-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.auth-demo-quick-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+@media (max-width: 960px) {
+  .bike-details-layout,
+  .booking-page-grid,
+  .profile-grid,
+  .admin-analytics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pickup-stages-grid,
+  .booking-stepper,
+  .rbac-role-matrix {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .bike-specs-cards,
+  .pickup-stages-grid,
+  .booking-stepper,
+  .payment-method-tabs,
+  .rbac-role-matrix,
+  .auth-demo-quick-row {
+    grid-template-columns: 1fr;
+  }
 }

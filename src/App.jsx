@@ -8,13 +8,17 @@ import {
   useLocation
 } from 'react-router-dom';
 import { RydoProvider } from './context/RydoContext';
-import Navbar from './components/Navbar';
+import Header from './components/Header';
 import Footer from './components/Footer';
 import RydoAssistant from './components/RydoAssistant';
 import ToastContainer from './components/ToastContainer';
+import ProtectedRoute from './components/ProtectedRoute';
 
 import LoadingPage from './pages/LoadingPage';
 import HomePage from './pages/HomePage';
+import BrowseBikesPage from './pages/BrowseBikesPage';
+import BikeDetailsPage from './pages/BikeDetailsPage';
+import BookingPage from './pages/BookingPage';
 import DealsPage from './pages/DealsPage';
 import CitiesPage from './pages/CitiesPage';
 import RoutesPage from './pages/RoutesPage';
@@ -23,7 +27,11 @@ import SafetyPage from './pages/SafetyPage';
 import KycPage from './pages/KycPage';
 import ContactPage from './pages/ContactPage';
 import LoginPage from './pages/LoginPage';
-import DashboardPage from './pages/DashboardPage';
+import DashboardPage, {
+  DashboardBookings,
+  DashboardProfile,
+  DashboardWishlist
+} from './pages/DashboardPage';
 import WishlistPage from './pages/WishlistPage';
 import AdminPage from './pages/AdminPage';
 
@@ -40,7 +48,7 @@ function ScrollManager() {
 function AppLayout() {
   return (
     <>
-      <Navbar />
+      <Header />
       <Outlet />
       <Footer />
       <RydoAssistant />
@@ -66,6 +74,10 @@ export default function App() {
             <Route path="/home" element={<HomePage />} />
             <Route path="/home.html" element={<Navigate to="/home" replace />} />
 
+            <Route path="/bikes" element={<BrowseBikesPage />} />
+            <Route path="/bikes/:id" element={<BikeDetailsPage />} />
+            <Route path="/booking" element={<BookingPage />} />
+
             <Route path="/deals" element={<DealsPage />} />
             <Route path="/deals.html" element={<Navigate to="/deals" replace />} />
 
@@ -87,7 +99,20 @@ export default function App() {
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/contact.html" element={<Navigate to="/contact" replace />} />
 
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <DashboardPage />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<Navigate to="bookings" replace />} />
+              <Route path="bookings" element={<DashboardBookings />} />
+              <Route path="profile" element={<DashboardProfile />} />
+              <Route path="wishlist" element={<DashboardWishlist />} />
+            </Route>
+
             <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/admin" element={<AdminPage />} />
           </Route>

@@ -37,6 +37,12 @@ export default function InvoiceModal({ booking, onClose }) {
                 <strong>Place of Supply: </strong>
                 {booking.city.toUpperCase()}
               </p>
+              {booking.paymentIntentId && (
+                <p>
+                  <strong>Stripe Payment ID: </strong>
+                  {booking.paymentIntentId}
+                </p>
+              )}
             </div>
           </div>
 

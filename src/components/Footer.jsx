@@ -18,6 +18,16 @@ export default function Footer() {
           <h4>Explore Rydo</h4>
           <ul>
             <li>
+              <Link to="/bikes">
+                <i className="fa-solid fa-motorcycle" /> Browse Complete Fleet
+              </Link>
+            </li>
+            <li>
+              <Link to="/booking">
+                <i className="fa-solid fa-cart-shopping" /> Multi-Step Booking Cart
+              </Link>
+            </li>
+            <li>
               <Link to="/routes">
                 <i className="fa-solid fa-route" /> Route Planner &amp; Elevation
               </Link>

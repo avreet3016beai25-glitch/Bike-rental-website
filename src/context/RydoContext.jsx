@@ -1,6 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { BIKES_DATA, INITIAL_REVIEWS } from '../data/rydoData';
 import { findBookingConflict } from '../utils/bookingUtils';
+import { useLocalStorage } from '../hooks/useLocalStorage';
+import { postBooking } from '../services/api';
+import { realtimeSocket } from '../services/realtimeSocket';
 
 const RydoContext = createContext(null);
 
@@ -24,6 +27,21 @@ const DEFAULT_TICKETS = [
   }
 ];
 
+function buildInitialMaintenance() {
+  const map = {};
+  BIKES_DATA.forEach((bike, index) => {
+    map[bike.id] = {
+      status: index === 7 ? 'Due Soon' : 'Operational',
+      odometerKm: 4200 + index * 1150,
+      nextServiceKm: 7000 + index * 1150,
+      lastServiceDate: '2026-11-18',
+      assignedTechnician: index % 2 === 0 ? 'Arjun M. (Indiranagar Bay)' : 'Vikram S. (Hub Tech)',
+      notes: index === 7 ? 'Brake pad & chain tension inspection scheduled' : '21-point safety check passed'
+    };
+  });
+  return map;
+}
+
 function readStorage(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -35,14 +53,15 @@ function readStorage(key, fallback) {
 
 export function RydoProvider({ children }) {
   const [theme, setThemeState] = useState(() => localStorage.getItem('rydo_theme') || 'light');
-  const [user, setUserState] = useState(() => readStorage('rydo_user', null));
-  const [bookings, setBookings] = useState(() => readStorage('rydo_bookings', []));
-  const [favorites, setFavorites] = useState(() => readStorage('rydo_favorites', ['re-classic-350']));
-  const [bikes, setBikes] = useState(() => readStorage('rydo_bikes', BIKES_DATA));
-  const [reviews, setReviews] = useState(() => readStorage('rydo_reviews', INITIAL_REVIEWS));
-  const [kyc, setKycState] = useState(() => readStorage('rydo_kyc', DEFAULT_KYC));
-  const [loyalty, setLoyaltyState] = useState(() => readStorage('rydo_loyalty', DEFAULT_LOYALTY));
-  const [tickets, setTickets] = useState(() => readStorage('rydo_support_tickets', DEFAULT_TICKETS));
+  const [user, setUserState] = useLocalStorage('rydo_user', null);
+  const [bookings, setBookings] = useLocalStorage('rydo_bookings', []);
+  const [favorites, setFavorites] = useLocalStorage('rydo_favorites', ['re-classic-350']);
+  const [bikes, setBikes] = useLocalStorage('rydo_bikes', BIKES_DATA);
+  const [reviews, setReviews] = useLocalStorage('rydo_reviews', INITIAL_REVIEWS);
+  const [kyc, setKycState] = useLocalStorage('rydo_kyc', DEFAULT_KYC);
+  const [loyalty, setLoyaltyState] = useLocalStorage('rydo_loyalty', DEFAULT_LOYALTY);
+  const [tickets, setTickets] = useLocalStorage('rydo_support_tickets', DEFAULT_TICKETS);
+  const [maintenance, setMaintenance] = useLocalStorage('rydo_maintenance', buildInitialMaintenance);
   const [toasts, setToasts] = useState([]);
   const [showBookingsModal, setShowBookingsModal] = useState(false);
 
@@ -78,15 +97,23 @@ export function RydoProvider({ children }) {
   }, [showToast]);
 
   const signInUser = useCallback((userData) => {
-    localStorage.setItem('rydo_user', JSON.stringify(userData));
-    setUserState(userData);
-  }, []);
+    const normalized = {
+      role: 'rider',
+      preferredCity: 'bengaluru',
+      phone: '+91 98765 43210',
+      ...userData
+    };
+    setUserState(normalized);
+  }, [setUserState]);
+
+  const updateUserProfile = useCallback((changes) => {
+    setUserState(prev => (prev ? { ...prev, ...changes } : prev));
+  }, [setUserState]);
 
   const signOutUser = useCallback(() => {
-    localStorage.removeItem('rydo_user');
     setUserState(null);
     showToast('You have been signed out.');
-  }, [showToast]);
+  }, [setUserState, showToast]);
 
   const addBooking = useCallback((booking) => {
     const stored = readStorage('rydo_bookings', bookings);
@@ -96,72 +123,90 @@ export function RydoProvider({ children }) {
       return false;
     }
 
-    const updated = [booking, ...storedBookings];
-    localStorage.setItem('rydo_bookings', JSON.stringify(updated));
+    const enrichedBooking = {
+      ...booking,
+      pickupStage: booking.pickupStage ?? 2,
+      pickupPin: booking.pickupPin || String(Math.floor(1000 + Math.random() * 9000))
+    };
+
+    const updated = [enrichedBooking, ...storedBookings];
     setBookings(updated);
+    postBooking(enrichedBooking);
+    realtimeSocket.emitReservation(enrichedBooking);
     return true;
-  }, [bookings]);
+  }, [bookings, setBookings]);
+
+  const advancePickupStage = useCallback((bookingId, nextStage) => {
+    setBookings(prev =>
+      prev.map(b => (b.id === bookingId ? { ...b, pickupStage: nextStage } : b))
+    );
+  }, [setBookings]);
 
   const addBike = useCallback((bike) => {
-    setBikes(prev => {
-      const updated = [bike, ...prev];
-      localStorage.setItem('rydo_bikes', JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+    setBikes(prev => [bike, ...prev]);
+    setMaintenance(prev => ({
+      ...prev,
+      [bike.id]: {
+        status: 'Operational',
+        odometerKm: 0,
+        nextServiceKm: 3000,
+        lastServiceDate: new Date().toISOString().slice(0, 10),
+        assignedTechnician: 'Hub Tech Team',
+        notes: 'New fleet addition inspected'
+      }
+    }));
+  }, [setBikes, setMaintenance]);
 
   const updateBike = useCallback((bikeId, changes) => {
-    setBikes(prev => {
-      const updated = prev.map(bike => bike.id === bikeId ? { ...bike, ...changes } : bike);
-      localStorage.setItem('rydo_bikes', JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+    setBikes(prev => prev.map(bike => (bike.id === bikeId ? { ...bike, ...changes } : bike)));
+  }, [setBikes]);
 
   const deleteBike = useCallback((bikeId) => {
-    setBikes(prev => {
-      const updated = prev.filter(bike => bike.id !== bikeId);
-      localStorage.setItem('rydo_bikes', JSON.stringify(updated));
-      return updated;
-    });
-    setFavorites(prev => {
-      const updated = prev.filter(id => id !== bikeId);
-      localStorage.setItem('rydo_favorites', JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+    setBikes(prev => prev.filter(bike => bike.id !== bikeId));
+    setFavorites(prev => prev.filter(id => id !== bikeId));
+  }, [setBikes, setFavorites]);
+
+  const updateMaintenance = useCallback((bikeId, changes) => {
+    setMaintenance(prev => ({
+      ...prev,
+      [bikeId]: {
+        ...(prev[bikeId] || {
+          status: 'Operational',
+          odometerKm: 2500,
+          nextServiceKm: 5500,
+          lastServiceDate: new Date().toISOString().slice(0, 10),
+          assignedTechnician: 'Hub Tech Team',
+          notes: ''
+        }),
+        ...changes
+      }
+    }));
+  }, [setMaintenance]);
 
   const cancelBooking = useCallback((bookingId) => {
     setBookings(prev => {
-      const updated = prev.filter(b => b.id !== bookingId);
-      localStorage.setItem('rydo_bookings', JSON.stringify(updated));
-      return updated;
+      const target = prev.find(b => b.id === bookingId);
+      if (target) realtimeSocket.emitCancellation(target);
+      return prev.filter(b => b.id !== bookingId);
     });
     showToast('Reservation canceled.');
-  }, [showToast]);
+  }, [setBookings, showToast]);
 
   const toggleFavorite = useCallback((bikeId) => {
-    setFavorites(prev => {
-      const updated = prev.includes(bikeId)
+    setFavorites(prev =>
+      prev.includes(bikeId)
         ? prev.filter(id => id !== bikeId)
-        : [...prev, bikeId];
-      localStorage.setItem('rydo_favorites', JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+        : [...prev, bikeId]
+    );
+  }, [setFavorites]);
 
   const addReview = useCallback((review) => {
-    setReviews(prev => {
-      const updated = [review, ...prev];
-      localStorage.setItem('rydo_reviews', JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+    setReviews(prev => [review, ...prev]);
+  }, [setReviews]);
 
   const setKyc = useCallback((kycData) => {
-    localStorage.setItem('rydo_kyc', JSON.stringify(kycData));
     setKycState(kycData);
-  }, []);
+  }, [setKycState]);
 
   const claimLoyaltyVoucher = useCallback((code, xpCost) => {
     if (loyalty.xp < xpCost) {
@@ -175,32 +220,31 @@ export function RydoProvider({ children }) {
       xp: loyalty.xp - xpCost,
       claimedVouchers: [...loyalty.claimedVouchers, code]
     };
-    localStorage.setItem('rydo_loyalty', JSON.stringify(updated));
     setLoyaltyState(updated);
     return { success: true, message: `Voucher ${code} unlocked successfully!` };
-  }, [loyalty]);
+  }, [loyalty, setLoyaltyState]);
 
   const addSupportTicket = useCallback((ticket) => {
-    setTickets(prev => {
-      const updated = [ticket, ...prev];
-      localStorage.setItem('rydo_support_tickets', JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+    setTickets(prev => [ticket, ...prev]);
+  }, [setTickets]);
 
   const value = {
     theme,
     toggleTheme,
     user,
     signInUser,
+    updateUserProfile,
     signOutUser,
     bookings,
     addBooking,
+    advancePickupStage,
     cancelBooking,
     bikes,
     addBike,
     updateBike,
     deleteBike,
+    maintenance,
+    updateMaintenance,
     favorites,
     toggleFavorite,
     reviews,

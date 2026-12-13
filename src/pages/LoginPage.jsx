@@ -1,16 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useRydo } from '../context/RydoContext';
 
 export default function LoginPage() {
   const { signInUser, showToast } = useRydo();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.from || '/home';
+  const redirectReason = location.state?.reason || '';
+
   const [mode, setMode] = useState('signin');
   const [values, setValues] = useState({
     name: '',
     email: '',
     password: '',
     confirmPassword: '',
+    role: 'rider',
     acceptedTerms: false
   });
   const [submitted, setSubmitted] = useState(false);
@@ -47,6 +52,26 @@ export default function LoginPage() {
 
   const errors = validate();
 
+  function handleDemoLogin(role) {
+    const demoUser =
+      role === 'admin'
+        ? {
+            name: 'Rydo Fleet Admin',
+            email: 'admin@rydo.in',
+            role: 'admin',
+            token: 'rydo_admin_demo_token'
+          }
+        : {
+            name: 'Aarav Rider',
+            email: 'rider@rydo.in',
+            role: 'rider',
+            token: 'rydo_rider_demo_token'
+          };
+    signInUser(demoUser);
+    showToast(`Signed in as ${demoUser.name} (${demoUser.role.toUpperCase()})`);
+    navigate(role === 'admin' && redirectTo === '/home' ? '/admin' : redirectTo, { replace: true });
+  }
+
   function handleSubmit(e) {
     e.preventDefault();
     setSubmitted(true);
@@ -57,23 +82,29 @@ export default function LoginPage() {
     if (isSignUp) {
       const user = {
         name: values.name.trim(),
-        email: values.email.trim().toLowerCase()
+        email: values.email.trim().toLowerCase(),
+        role: values.role,
+        token: `rydo_${Date.now().toString(36)}`
       };
       signInUser(user);
-      setAuthMessage('Account created successfully! Redirecting you to Rydo...');
+      setAuthMessage('Account created successfully! Redirecting you...');
       showToast(`Welcome to Rydo, ${user.name}!`);
-      setTimeout(() => navigate('/home'), 1000);
+      setTimeout(() => navigate(redirectTo, { replace: true }), 800);
       return;
     }
 
+    const emailClean = values.email.trim().toLowerCase();
+    const inferredRole = emailClean.includes('admin') ? 'admin' : values.role;
     const user = {
-      name: values.name ? values.name.trim() : values.email.split('@')[0],
-      email: values.email.trim().toLowerCase()
+      name: values.name ? values.name.trim() : emailClean.split('@')[0],
+      email: emailClean,
+      role: inferredRole,
+      token: `rydo_${Date.now().toString(36)}`
     };
     signInUser(user);
-    setAuthMessage('Sign in successful! Redirecting you to Rydo...');
+    setAuthMessage('Sign in successful! Redirecting you...');
     showToast(`Welcome back, ${user.name}!`);
-    setTimeout(() => navigate('/home'), 900);
+    setTimeout(() => navigate(redirectTo, { replace: true }), 700);
   }
 
   return (
@@ -117,8 +148,15 @@ export default function LoginPage() {
           <p className="auth-intro">
             {isSignUp
               ? 'Create a free account to reserve rides and view booking history.'
-              : 'Enter your credentials to access your account and bookings.'}
+              : 'Enter your credentials to access your protected dashboard and bookings.'}
           </p>
+
+          {redirectReason && (
+            <div className="admin-demo-notice" style={{ marginTop: 0 }}>
+              <i className="fa-solid fa-lock" />
+              <span>{redirectReason}</span>
+            </div>
+          )}
 
           {authMessage && <div className="auth-success">{authMessage}</div>}
 
@@ -186,6 +224,18 @@ export default function LoginPage() {
               {submitted && errors.password && <span className="auth-error">{errors.password}</span>}
             </div>
 
+            <div className="auth-field">
+              <label>Account Role (RBAC)</label>
+              <select
+                value={values.role}
+                onChange={e => setValues({ ...values, role: e.target.value })}
+              >
+                <option value="rider">Rider (Bookings &amp; Dashboard)</option>
+                <option value="fleet_manager">Fleet Manager (Analytics &amp; Maintenance)</option>
+                <option value="admin">Admin (Full RBAC Control)</option>
+              </select>
+            </div>
+
             {isSignUp && (
               <div className="auth-field">
                 <label>Confirm Password</label>
@@ -224,6 +274,15 @@ export default function LoginPage() {
             </button>
           </form>
 
+          <div className="auth-demo-quick-row">
+            <button type="button" className="btn-secondary" onClick={() => handleDemoLogin('rider')}>
+              <i className="fa-solid fa-motorcycle" /> Quick Demo Rider
+            </button>
+            <button type="button" className="btn-secondary" onClick={() => handleDemoLogin('admin')}>
+              <i className="fa-solid fa-user-shield" /> Quick Demo Admin
+            </button>
+          </div>
+
           <div className="auth-guest-options">
             <Link to="/home" className="continue-button">
               Continue as Guest (Explore Fleet) <i className="fa-solid fa-arrow-right" />
@@ -235,7 +294,7 @@ export default function LoginPage() {
 
           <div className="auth-divider">FRONT-END ENGINEERING PROJECT</div>
           <p className="demo-note">
-            Session is preserved using browser localStorage. Sign in to view and save rides!
+            Session and role permissions are preserved via localStorage. Sign in to unlock protected dashboard routes!
           </p>
         </div>
       </section>

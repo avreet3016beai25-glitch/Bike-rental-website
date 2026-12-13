@@ -1,25 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { CITIES_DATA } from '../data/rydoData';
 import { useRydo } from '../context/RydoContext';
 import MyBookingsModal from './MyBookingsModal';
 
 const PRIMARY_NAV = [
-  { label: 'Fleet', to: '/home#bikes', path: '/home', hash: '#bikes', icon: 'fa-motorcycle' },
+  { label: 'Browse', to: '/bikes', path: '/bikes', icon: 'fa-motorcycle' },
+  { label: 'Booking', to: '/booking', path: '/booking', icon: 'fa-cart-shopping', showCart: true },
   { label: 'Routes', to: '/routes', path: '/routes', icon: 'fa-route', badge: 'NEW' },
   { label: 'Deals', to: '/deals', path: '/deals', icon: 'fa-tag' },
   { label: 'Hubs', to: '/cities', path: '/cities', icon: 'fa-location-dot' }
 ];
 
 const SERVICE_LINKS = [
-  { label: 'My Dashboard', to: '/dashboard', icon: 'fa-gauge-high', desc: 'Bookings & saved rides', color: '#2563eb' },
-  { label: 'Saved Wishlist', to: '/wishlist', icon: 'fa-heart', desc: 'Your favorite bikes', color: '#ec4899' },
-  { label: 'Fleet Admin', to: '/admin', icon: 'fa-screwdriver-wrench', desc: 'Manage local bike listings', color: '#64748b' },
+  { label: 'Rider Dashboard', to: '/dashboard/bookings', icon: 'fa-gauge-high', desc: 'Bookings & live pickup tracker', color: '#2563eb' },
+  { label: 'Rider Profile', to: '/dashboard/profile', icon: 'fa-id-badge', desc: 'Account, KYC & role settings', color: '#06b6d4' },
+  { label: 'Saved Wishlist', to: '/dashboard/wishlist', icon: 'fa-heart', desc: 'Your favorite bikes', color: '#ec4899' },
+  { label: 'Fleet Admin', to: '/admin', icon: 'fa-screwdriver-wrench', desc: 'Analytics, maintenance & RBAC', color: '#64748b' },
   { label: 'Loyalty Club', to: '/loyalty', icon: 'fa-crown', desc: 'Rydo Miles XP & Badges', color: '#f59e0b' },
   { label: 'Safety & SOS', to: '/safety', icon: 'fa-shield-halved', desc: 'Zero-Dep & 24/7 Roadside Beacon', color: '#10b981' },
   { label: 'Zero-Deposit KYC', to: '/kyc', icon: 'fa-id-card', desc: 'Instant DL & Aadhaar Clearance', color: '#3b82f6' },
-  { label: 'Help & Tickets', to: '/contact', icon: 'fa-headset', desc: '24/7 Support Desk & FAQs', color: '#8b5cf6' },
-  { label: 'Cinematic Intro', to: '/loading', icon: 'fa-play', desc: 'Live Wallpaper Starting Reel', color: '#ec4899' }
+  { label: 'Help & Tickets', to: '/contact', icon: 'fa-headset', desc: '24/7 Support Desk & FAQs', color: '#8b5cf6' }
 ];
 
 export default function Navbar() {
@@ -36,6 +38,8 @@ export default function Navbar() {
     setFleetFilter,
     showToast
   } = useRydo();
+
+  const cartCount = useSelector(state => state.cart.items.length);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -65,7 +69,7 @@ export default function Navbar() {
     const city = e.target.value;
     setFleetFilter(prev => ({ ...prev, city }));
 
-    if (location.pathname === '/home') {
+    if (location.pathname === '/home' || location.pathname === '/bikes') {
       const fleetElem = document.getElementById('bikes');
       if (fleetElem) fleetElem.scrollIntoView({ behavior: 'smooth' });
       if (city) {
@@ -79,15 +83,13 @@ export default function Navbar() {
     }
   }
 
-  function handlePrimaryClick(item) {
+  function handlePrimaryClick() {
     setMenuOpen(false);
-    if (item.hash === '#bikes' && location.pathname === '/home') {
-      const el = document.getElementById('bikes');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    }
   }
 
-  const isServicesActive = SERVICE_LINKS.some(s => s.to === location.pathname);
+  const isServicesActive =
+    location.pathname.startsWith('/dashboard') ||
+    SERVICE_LINKS.some(s => s.to === location.pathname);
 
   return (
     <>
@@ -105,16 +107,14 @@ export default function Navbar() {
 
           <ul className="nav-links" id="primary-navigation">
             {PRIMARY_NAV.map(item => {
-              const isActive =
-                item.path === location.pathname &&
-                (!item.hash || location.hash === '#bikes');
+              const isActive = item.path === location.pathname;
               return (
                 <li key={item.label}>
                   <Link
                     to={item.to}
                     className={isActive ? 'active' : ''}
                     aria-current={isActive ? 'page' : undefined}
-                    onClick={() => handlePrimaryClick(item)}
+                    onClick={handlePrimaryClick}
                   >
                     <i
                       className={`fa-solid ${item.icon}`}
@@ -122,6 +122,9 @@ export default function Navbar() {
                     />
                     {item.label}
                     {item.badge && <span className="nav-item-badge">{item.badge}</span>}
+                    {item.showCart && cartCount > 0 && (
+                      <span className="nav-item-badge">{cartCount}</span>
+                    )}
                   </Link>
                 </li>
               );
@@ -217,12 +220,23 @@ export default function Navbar() {
 
             {user ? (
               <div className="user-profile-badge">
-                <span className="user-avatar">
-                  {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                </span>
-                <span className="user-name">
-                  {user.name ? user.name.split(' ')[0] : 'Rider'}
-                </span>
+                <Link
+                  to="/dashboard/profile"
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: 'inherit' }}
+                  title="Open Rider Dashboard Profile"
+                >
+                  <span className="user-avatar">
+                    {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                  </span>
+                  <span className="user-name">
+                    {user.name ? user.name.split(' ')[0] : 'Rider'}
+                  </span>
+                </Link>
+                {(user.role === 'admin' || user.role === 'fleet_manager') && (
+                  <Link to="/admin" className="vip-chip-badge" title="Admin Access">
+                    {user.role === 'admin' ? 'ADMIN' : 'MGR'}
+                  </Link>
+                )}
                 {kyc && kyc.verified && (
                   <span className="vip-chip-badge" title="Zero-Deposit Verified">
                     VIP
@@ -264,7 +278,7 @@ export default function Navbar() {
                   key={item.label}
                   to={item.to}
                   className="mobile-nav-link"
-                  onClick={() => handlePrimaryClick(item)}
+                  onClick={handlePrimaryClick}
                 >
                   <i className={`fa-solid ${item.icon}`} />
                   <span>{item.label}</span>
