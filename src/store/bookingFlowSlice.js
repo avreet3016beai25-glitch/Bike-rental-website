@@ -6,11 +6,14 @@ const initialState = {
   selectedBikeId: null,
   city: 'bengaluru',
   pickup: getLocalDateString(new Date()),
+  pickupTime: '09:00',
   dropoff: getLocalDateString(new Date(Date.now() + 86400000)),
+  dropoffTime: '18:00',
   addons: {
     helmet: true,
     insurance: true,
-    jacket: false
+    jacket: false,
+    gloves: false
   },
   couponCode: '',
   paymentMethod: 'card',

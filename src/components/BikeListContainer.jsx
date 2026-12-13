@@ -15,18 +15,36 @@ import BikeCompareModal from './BikeCompareModal';
 import BookingModal from './BookingModal';
 import Button from './common/Button';
 
+function BikeCardSkeleton() {
+  return (
+    <div className="bike-card bike-card-skeleton" aria-hidden="true">
+      <div className="skeleton-box skeleton-image" />
+      <div className="bike-details">
+        <div className="skeleton-box skeleton-title" />
+        <div className="skeleton-box skeleton-specs" />
+        <div className="skeleton-row">
+          <div className="skeleton-box skeleton-price" />
+          <div className="skeleton-box skeleton-btn" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
- * Container component that owns fleet fetching via Axios, filter state,
- * real-time WebSocket availability, and unidirectional data flow to presentational components.
+ * Container component that owns fleet fetching via Axios, advanced filter state,
+ * recently viewed & personalised recommendations, and real-time availability.
  */
 export default function BikeListContainer({
   syncWithContextFilter = true,
-  initialType = 'all'
+  initialType = 'all',
+  showDiscoveryShelves = true
 }) {
   const {
     bikes: contextBikes,
     bookings,
     favorites,
+    recentlyViewed,
     maintenance,
     toggleFavorite,
     fleetFilter,
@@ -44,6 +62,9 @@ export default function BikeListContainer({
     type: initialType,
     price: 2500,
     location: syncWithContextFilter ? (fleetFilter.city || '') : '',
+    fuelType: 'all',
+    transmission: 'all',
+    availability: 'all',
     search: syncWithContextFilter ? (fleetFilter.search || '') : '',
     sortBy: 'featured'
   });
@@ -107,6 +128,9 @@ export default function BikeListContainer({
       type: 'all',
       price: 2500,
       location: '',
+      fuelType: 'all',
+      transmission: 'all',
+      availability: 'all',
       search: '',
       sortBy: 'featured'
     });
@@ -174,6 +198,21 @@ export default function BikeListContainer({
     { id: 'commuter', label: 'Commuter', count: bikes.filter(b => b.category === 'commuter').length }
   ], [bikes, favorites]);
 
+  const isBikeAvailableNow = useCallback((bike) => {
+    const isMaint = maintenance[bike.id]?.status === 'In Maintenance';
+    const isPaused = bike.available === false;
+    const hasConflict = Boolean(
+      selectedDates &&
+      findBookingConflict(bookings, {
+        bikeId: bike.id,
+        city: filters.location,
+        pickup: selectedDates.pickup,
+        dropoff: selectedDates.dropoff
+      })
+    );
+    return !isMaint && !isPaused && !hasConflict;
+  }, [maintenance, selectedDates, bookings, filters.location]);
+
   const filteredBikes = useMemo(() => {
     const query = filters.search.trim().toLowerCase();
     return bikes
@@ -193,8 +232,24 @@ export default function BikeListContainer({
 
         const matchesCity = !filters.location || bike.cities.includes(filters.location);
         const matchesPrice = filters.price >= 2500 || bike.price <= filters.price;
+        const matchesFuel =
+          filters.fuelType === 'all' ||
+          (bike.fuelType || 'Petrol') === filters.fuelType;
+        const matchesTransmission =
+          filters.transmission === 'all' ||
+          bike.transmission === filters.transmission;
+        const matchesAvailability =
+          filters.availability === 'all' || isBikeAvailableNow(bike);
 
-        return matchesSearch && matchesCategory && matchesCity && matchesPrice;
+        return (
+          matchesSearch &&
+          matchesCategory &&
+          matchesCity &&
+          matchesPrice &&
+          matchesFuel &&
+          matchesTransmission &&
+          matchesAvailability
+        );
       })
       .sort((a, b) => {
         if (filters.sortBy === 'price-low') return a.price - b.price;
@@ -202,17 +257,39 @@ export default function BikeListContainer({
         if (filters.sortBy === 'rating') return b.rating - a.rating;
         return 0;
       });
-  }, [bikes, filters, favorites]);
+  }, [bikes, filters, favorites, isBikeAvailableNow]);
+
+  const recentlyViewedBikes = useMemo(
+    () => recentlyViewed.map(id => bikes.find(b => b.id === id)).filter(Boolean).slice(0, 3),
+    [recentlyViewed, bikes]
+  );
+
+  const recommendedBikes = useMemo(() => {
+    const preferredCategories = new Set(
+      [...favorites, ...recentlyViewed]
+        .map(id => bikes.find(b => b.id === id)?.category)
+        .filter(Boolean)
+    );
+    const prioritized = bikes
+      .filter(b => isBikeAvailableNow(b))
+      .sort((a, b) => {
+        const aMatch = preferredCategories.has(a.category) ? 1 : 0;
+        const bMatch = preferredCategories.has(b.category) ? 1 : 0;
+        if (aMatch !== bMatch) return bMatch - aMatch;
+        return b.rating - a.rating;
+      });
+    return prioritized.slice(0, 3);
+  }, [bikes, favorites, recentlyViewed, isBikeAvailableNow]);
 
   return (
     <div className="fleet-interactive-container">
       <div className="fleet-telemetry-strip">
         <span className="ws-status-tag">
           <span className="pulse-dot" />
-          {connected ? 'Live WebSocket Availability Synced' : 'Connecting Live Telemetry...'}
+          {connected ? 'Live Hub Availability Synced' : 'Syncing Hub Telemetry...'}
         </span>
         <span className="api-source-tag">
-          <i className="fa-solid fa-plug" /> Axios Data Source: {apiSource === 'api' ? 'REST API' : 'Local Fleet Cache'}
+          <i className="fa-solid fa-layer-group" /> {filteredBikes.length} of {bikes.length} bikes · {apiSource === 'api' ? 'REST API' : 'Local Fleet'}
         </span>
       </div>
 
@@ -244,9 +321,10 @@ export default function BikeListContainer({
       )}
 
       {loading ? (
-        <div className="fleet-loading-state" role="status">
-          <i className="fa-solid fa-spinner fa-spin" />
-          <p>Fetching live motorcycle inventory via Axios...</p>
+        <div className="fleet-grid" aria-label="Loading fleet">
+          {[1, 2, 3, 4, 5, 6].map(n => (
+            <BikeCardSkeleton key={n} />
+          ))}
         </div>
       ) : filteredBikes.length > 0 ? (
         <div className="fleet-grid">
@@ -293,10 +371,74 @@ export default function BikeListContainer({
         <div className="fleet-empty-state">
           <i className="fa-solid fa-motorcycle-slash" />
           <h3>No matching motorcycles found</h3>
-          <p>Try adjusting your search query, price range, or removing the city filter.</p>
+          <p>Try adjusting your search query, fuel/transmission filter, price range, or city.</p>
           <Button variant="primary" onClick={handleResetFilters}>
             Reset Filters
           </Button>
+        </div>
+      )}
+
+      {showDiscoveryShelves && (
+        <div className="discovery-shelves-wrap">
+          {recommendedBikes.length > 0 && (
+            <section className="discovery-shelf">
+              <div className="section-header" style={{ marginBottom: '18px' }}>
+                <div>
+                  <div className="badge-pill"><i className="fa-solid fa-wand-magic-sparkles" /> PERSONALISED FOR YOU</div>
+                  <h3>Recommended Bikes</h3>
+                  <p>Picked from your saved categories, browsing history, and top-rated rides.</p>
+                </div>
+              </div>
+              <div className="fleet-grid">
+                {recommendedBikes.map(bike => (
+                  <BikeCard
+                    key={`rec-${bike.id}`}
+                    bike={bike}
+                    isFavorite={favorites.includes(bike.id)}
+                    isCompared={compareIds.includes(bike.id)}
+                    liveUnits={availabilityMap[bike.id]?.availableUnits}
+                    maintenanceStatus={maintenance[bike.id]?.status || 'Operational'}
+                    availabilityLabel={`Available in ${bike.cities.length} cities`}
+                    onToggleFavorite={handleToggleFavorite}
+                    onToggleCompare={handleToggleCompare}
+                    onSelect={handleSelectBike}
+                    onAddToCart={handleAddToCart}
+                    onBook={setBookingBike}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {recentlyViewedBikes.length > 0 && (
+            <section className="discovery-shelf">
+              <div className="section-header" style={{ marginBottom: '18px' }}>
+                <div>
+                  <div className="badge-pill"><i className="fa-solid fa-clock-rotate-left" /> RECENTLY VIEWED</div>
+                  <h3>Continue Exploring</h3>
+                  <p>Bikes you checked recently, saved in your browser.</p>
+                </div>
+              </div>
+              <div className="fleet-grid">
+                {recentlyViewedBikes.map(bike => (
+                  <BikeCard
+                    key={`recent-${bike.id}`}
+                    bike={bike}
+                    isFavorite={favorites.includes(bike.id)}
+                    isCompared={compareIds.includes(bike.id)}
+                    liveUnits={availabilityMap[bike.id]?.availableUnits}
+                    maintenanceStatus={maintenance[bike.id]?.status || 'Operational'}
+                    availabilityLabel={`Available in ${bike.cities.length} cities`}
+                    onToggleFavorite={handleToggleFavorite}
+                    onToggleCompare={handleToggleCompare}
+                    onSelect={handleSelectBike}
+                    onAddToCart={handleAddToCart}
+                    onBook={setBookingBike}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       )}
 

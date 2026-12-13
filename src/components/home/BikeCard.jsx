@@ -1,5 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useRydo } from '../../context/RydoContext';
+
+function resolveDiscoveryBadge(bike) {
+  if (bike.badge) return bike.badge;
+  if (bike.price <= 699) return 'Budget Friendly';
+  if (bike.rating >= 4.8) return 'Best Seller';
+  return 'Popular';
+}
 
 /**
  * Presentational BikeCard component customized entirely through props.
@@ -22,22 +30,32 @@ export default function BikeCard({
   onAddToCart,
   showCompare = true
 }) {
+  const { getBikeAverageRating } = useRydo();
   const handleFavorite = onWishlist || onToggleFavorite;
   const handleCompare = onCompare || onToggleCompare;
   const isMaintenance = maintenanceStatus === 'In Maintenance';
-  const effectiveAvailable = availabilityAvailable && !isMaintenance;
+  const isAdminPaused = bike.available === false;
+  const effectiveAvailable = availabilityAvailable && !isMaintenance && !isAdminPaused;
+  const displayRating = getBikeAverageRating(bike);
+  const discoveryBadge = resolveDiscoveryBadge(bike);
 
   return (
     <article className="bike-card">
-      <span className="bike-tag">{bike.tag}</span>
-      {typeof liveUnits === 'number' && !isMaintenance && (
+      <div className="bike-card-badge-stack">
+        <span className="bike-tag">{bike.tag}</span>
+        <span className={`discovery-badge badge-${discoveryBadge.toLowerCase().replace(/\s+/g, '-')}`}>
+          {discoveryBadge}
+        </span>
+      </div>
+
+      {typeof liveUnits === 'number' && !isMaintenance && !isAdminPaused && (
         <span className="bike-live-units-badge" title="Live WebSocket hub inventory">
           <span className="pulse-dot" /> {liveUnits} live
         </span>
       )}
-      {isMaintenance && (
+      {(isMaintenance || isAdminPaused) && (
         <span className="bike-maintenance-badge">
-          <i className="fa-solid fa-wrench" /> Maintenance
+          <i className="fa-solid fa-wrench" /> {isMaintenance ? 'Maintenance' : 'Unavailable'}
         </span>
       )}
 
@@ -67,9 +85,9 @@ export default function BikeCard({
               {bike.name}
             </Link>
           </h3>
-          <div className="bike-rating-badge">
+          <div className="bike-rating-badge" title="Average customer rating">
             <i className="fa-solid fa-star" />
-            {` ${bike.rating}`}
+            {` ${displayRating}`}
           </div>
         </div>
 
@@ -92,7 +110,7 @@ export default function BikeCard({
           )}
           <span className={`live-avail-pulse${effectiveAvailable ? '' : ' is-unavailable'}`}>
             <span className="pulse-dot" />
-            {isMaintenance ? 'Under Maintenance' : availabilityLabel}
+            {isMaintenance ? 'Under Maintenance' : isAdminPaused ? 'Paused by Hub' : availabilityLabel}
           </span>
         </div>
 
@@ -107,8 +125,8 @@ export default function BikeCard({
                 type="button"
                 className="btn-cart-icon"
                 onClick={() => onAddToCart(bike)}
-                disabled={isMaintenance}
-                title="Add to Redux Booking Cart"
+                disabled={!effectiveAvailable}
+                title="Add to Booking Cart"
                 aria-label={`Add ${bike.name} to booking cart`}
               >
                 <i className="fa-solid fa-cart-plus" />
@@ -121,9 +139,9 @@ export default function BikeCard({
               type="button"
               className="btn-secondary book-trigger-btn"
               onClick={() => onBook(bike)}
-              disabled={isMaintenance}
+              disabled={!effectiveAvailable}
             >
-              {isMaintenance ? 'In Service' : 'Book Now'}
+              {isMaintenance ? 'In Service' : isAdminPaused ? 'Unavailable' : 'Book Now'}
             </button>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { CITIES_DATA } from '../data/rydoData';
 import { useRydo } from '../context/RydoContext';
 import { useRealtimeFleet } from '../hooks/useRealtimeFleet';
 import Button from '../components/common/Button';
+import Breadcrumbs from '../components/common/Breadcrumbs';
 
 const CATEGORIES = ['cruiser', 'sports', 'adventure', 'electric', 'commuter'];
 
@@ -38,7 +39,9 @@ export default function AdminPage() {
     maintenance,
     addBike,
     updateBike,
+    toggleBikeAvailability,
     deleteBike,
+    updateBookingStatus,
     updateMaintenance,
     showToast
   } = useRydo();
@@ -57,12 +60,13 @@ export default function AdminPage() {
   }, []);
 
   const analytics = useMemo(() => {
-    const totalRevenue = bookings.reduce((sum, b) => sum + Number(b.total || 0), 0);
+    const activeBookings = bookings.filter(b => b.status !== 'Cancelled');
+    const totalRevenue = activeBookings.reduce((sum, b) => sum + Number(b.total || 0), 0);
     const avgRate = bikes.length
       ? Math.round(bikes.reduce((sum, b) => sum + Number(b.price || 0), 0) / bikes.length)
       : 0;
     const operationalCount = bikes.filter(
-      b => (maintenance[b.id]?.status || 'Operational') === 'Operational'
+      b => b.available !== false && (maintenance[b.id]?.status || 'Operational') === 'Operational'
     ).length;
     const maintenanceCount = bikes.filter(
       b => maintenance[b.id]?.status === 'In Maintenance'
@@ -79,10 +83,35 @@ export default function AdminPage() {
 
     const cityStats = CITIES_DATA.map(city => {
       const cityBikes = bikes.filter(b => b.cities.includes(city.id)).length;
-      const cityBookings = bookings.filter(b => b.city === city.id);
+      const cityBookings = activeBookings.filter(b => b.city === city.id);
       const cityRevenue = cityBookings.reduce((sum, b) => sum + Number(b.total || 0), 0);
       return { id: city.id, name: city.name, bikes: cityBikes, bookings: cityBookings.length, revenue: cityRevenue };
     });
+
+    const monthlyTrend = [
+      { month: 'Jul', count: 14 },
+      { month: 'Aug', count: 19 },
+      { month: 'Sep', count: 24 },
+      { month: 'Oct', count: 31 },
+      { month: 'Nov', count: 28 },
+      { month: 'Dec', count: 22 + activeBookings.length }
+    ];
+    const maxMonthly = Math.max(...monthlyTrend.map(m => m.count), 1);
+
+    const popularBikes = [...bikes]
+      .map(bike => {
+        const bookedCount = activeBookings.filter(b => b.bikeId === bike.id).length;
+        return {
+          id: bike.id,
+          name: bike.name,
+          score: bookedCount * 200 + (bike.reviews || 0),
+          bookedCount,
+          rating: bike.rating
+        };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5);
+    const maxPopular = Math.max(...popularBikes.map(p => p.score), 1);
 
     const totalLiveUnits = Object.values(availabilityMap).reduce(
       (sum, item) => sum + Number(item.availableUnits || 0),
@@ -98,6 +127,10 @@ export default function AdminPage() {
       utilizationPct: bikes.length ? Math.round((operationalCount / bikes.length) * 100) : 100,
       categoryStats,
       cityStats,
+      monthlyTrend,
+      maxMonthly,
+      popularBikes,
+      maxPopular,
       totalLiveUnits
     };
   }, [bikes, bookings, maintenance, availabilityMap]);
@@ -187,6 +220,7 @@ export default function AdminPage() {
       addBike({
         ...bikeData,
         id: createBikeId(name),
+        available: true,
         rating: 5,
         reviews: 0
       });
@@ -219,15 +253,16 @@ export default function AdminPage() {
     return (
       <main className="page-shell rydo-feature-page">
         <section className="section">
+          <Breadcrumbs items={[{ label: 'Home', to: '/home' }, { label: 'Admin Dashboard' }]} />
           <div className="rbac-gate-card">
             <div className="rbac-gate-icon">
               <i className="fa-solid fa-user-shield" />
             </div>
-            <div className="badge-pill">ROLE-BASED ACCESS CONTROL (RBAC)</div>
+            <div className="badge-pill">DEMO ROLE-BASED ACCESS CONTROL</div>
             <h1>Admin Authorization Required</h1>
             <p>
-              Current account role: <strong>{user ? (user.role || 'rider').toUpperCase() : 'GUEST (UNAUTHENTICATED)'}</strong>.
-              Fleet Analytics, Maintenance Schedules, and Inventory CRUD require <strong>ADMIN</strong> or <strong>FLEET_MANAGER</strong> privileges.
+              Current role: <strong>{user ? (user.role || 'rider').toUpperCase() : 'GUEST'}</strong>.
+              This frontend demo simulates role-based permissions in browser <code>localStorage</code> without a backend authentication server.
             </p>
             <div className="rbac-role-matrix">
               <div className="rbac-role-item">
@@ -236,11 +271,11 @@ export default function AdminPage() {
               </div>
               <div className="rbac-role-item">
                 <strong>Fleet Manager</strong>
-                <span>View analytics &amp; update maintenance</span>
+                <span>View analytics, bookings &amp; maintenance</span>
               </div>
               <div className="rbac-role-item">
                 <strong>Admin</strong>
-                <span>Full CRUD + Analytics + Maintenance</span>
+                <span>Full CRUD + Availability + Analytics</span>
               </div>
             </div>
             <div className="rbac-gate-actions">
@@ -263,13 +298,15 @@ export default function AdminPage() {
   return (
     <main className="page-shell rydo-feature-page">
       <section className="section">
+        <Breadcrumbs items={[{ label: 'Home', to: '/home' }, { label: 'Admin Dashboard' }]} />
+
         <div className="section-header browse-header-row">
           <div>
             <div className="badge-pill">
-              <i className="fa-solid fa-screwdriver-wrench" /> FLEET OPERATIONS · RBAC: {user.role.toUpperCase()}
+              <i className="fa-solid fa-screwdriver-wrench" /> FLEET OPERATIONS · ROLE: {user.role.toUpperCase()}
             </div>
             <h1>Admin Dashboard</h1>
-            <p>Fleet analytics, maintenance schedules, live telemetry, and role-based inventory control.</p>
+            <p>Fleet analytics, booking management, availability toggles, and maintenance schedules.</p>
           </div>
           <div className="admin-role-switcher">
             <span className="ws-status-tag">
@@ -284,8 +321,15 @@ export default function AdminPage() {
           </div>
         </div>
 
-        <div className="dashboard-stats-grid admin-stats-grid">
-          <article><span>Total Fleet</span><strong>{bikes.length} bikes</strong></article>
+        <div className="admin-demo-notice">
+          <i className="fa-solid fa-circle-info" />
+          <span>
+            <strong>Demo-Only Authentication Notice:</strong> Admin edits, bookings, and availability changes are stored in browser <code>localStorage</code> only. There is no server-side authentication or backend database.
+          </span>
+        </div>
+
+        <div className="dashboard-stats-grid dashboard-stats-four admin-stats-grid">
+          <article><span>Total Bikes</span><strong>{bikes.length}</strong></article>
           <article><span>Fleet Readiness</span><strong>{analytics.utilizationPct}% ({analytics.operationalCount} ready)</strong></article>
           <article><span>Total Bookings</span><strong>{bookings.length}</strong></article>
           <article><span>Estimated Revenue</span><strong>₹{analytics.totalRevenue.toLocaleString('en-IN')}</strong></article>
@@ -297,29 +341,76 @@ export default function AdminPage() {
             className={`dashboard-tab-link${activeTab === 'analytics' ? ' is-active' : ''}`}
             onClick={() => setActiveTab('analytics')}
           >
-            <i className="fa-solid fa-chart-line" /> Fleet Analytics
+            <i className="fa-solid fa-chart-line" /> Analytics &amp; Charts
+          </button>
+          <button
+            type="button"
+            className={`dashboard-tab-link${activeTab === 'bookings' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('bookings')}
+          >
+            <i className="fa-solid fa-calendar-check" /> Manage Bookings ({bookings.length})
           </button>
           <button
             type="button"
             className={`dashboard-tab-link${activeTab === 'maintenance' ? ' is-active' : ''}`}
             onClick={() => setActiveTab('maintenance')}
           >
-            <i className="fa-solid fa-wrench" /> Maintenance Schedules ({analytics.maintenanceCount + analytics.dueSoonCount} alerts)
+            <i className="fa-solid fa-wrench" /> Maintenance ({analytics.maintenanceCount + analytics.dueSoonCount} alerts)
           </button>
           <button
             type="button"
             className={`dashboard-tab-link${activeTab === 'fleet' ? ' is-active' : ''}`}
             onClick={() => setActiveTab('fleet')}
           >
-            <i className="fa-solid fa-motorcycle" /> Fleet CRUD ({bikes.length})
+            <i className="fa-solid fa-motorcycle" /> Fleet &amp; Availability ({bikes.length})
           </button>
         </div>
 
         {activeTab === 'analytics' && (
           <div className="admin-analytics-grid">
             <section className="admin-form-section">
+              <h2>Monthly Bookings Trend</h2>
+              <p className="step-sub">Demo monthly booking volume across pan-India hubs.</p>
+              <div className="monthly-chart-bars">
+                {analytics.monthlyTrend.map(item => (
+                  <div key={item.month} className="monthly-bar-col">
+                    <span className="monthly-bar-val">{item.count}</span>
+                    <div className="monthly-bar-track">
+                      <div
+                        className="monthly-bar-fill"
+                        style={{ height: `${Math.round((item.count / analytics.maxMonthly) * 100)}%` }}
+                      />
+                    </div>
+                    <span className="monthly-bar-label">{item.month}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="admin-form-section">
+              <h2>Most Popular Bikes</h2>
+              <p className="step-sub">Ranked by rider reviews &amp; active demo reservations.</p>
+              <div className="analytics-bars-list">
+                {analytics.popularBikes.map(item => (
+                  <div key={item.id} className="analytics-bar-row">
+                    <div className="analytics-bar-label">
+                      <span>{item.name}</span>
+                      <strong>★ {item.rating} ({item.bookedCount} booked)</strong>
+                    </div>
+                    <div className="analytics-bar-track">
+                      <div
+                        className="analytics-bar-fill"
+                        style={{ width: `${Math.round((item.score / analytics.maxPopular) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="admin-form-section">
               <h2>Fleet Mix by Category</h2>
-              <p className="step-sub">Average daily tariff across fleet: <strong>₹{analytics.avgRate}/day</strong></p>
+              <p className="step-sub">Average daily tariff: <strong>₹{analytics.avgRate}/day</strong></p>
               <div className="analytics-bars-list">
                 {analytics.categoryStats.map(item => (
                   <div key={item.category} className="analytics-bar-row">
@@ -336,8 +427,8 @@ export default function AdminPage() {
             </section>
 
             <section className="admin-form-section">
-              <h2>Hub Coverage &amp; Booking Demand</h2>
-              <p className="step-sub">Real-time distribution across active Indian pickup stations.</p>
+              <h2>Hub Coverage &amp; Revenue</h2>
+              <p className="step-sub">Distribution across Indian pickup stations.</p>
               <div className="analytics-bars-list">
                 {analytics.cityStats.map(city => (
                   <div key={city.id} className="analytics-city-row">
@@ -354,6 +445,50 @@ export default function AdminPage() {
               </div>
             </section>
           </div>
+        )}
+
+        {activeTab === 'bookings' && (
+          <section className="admin-fleet-section">
+            <div className="section-header">
+              <div>
+                <h2>Manage Demo Bookings</h2>
+                <p>Update reservation status across Confirmed, Completed, and Cancelled.</p>
+              </div>
+            </div>
+            {bookings.length ? (
+              <div className="admin-bike-list">
+                {bookings.map(bk => (
+                  <article key={bk.id} className="admin-bike-row">
+                    <img src={bk.bikeImage} alt={bk.bikeName} />
+                    <div className="admin-bike-info">
+                      <strong>{bk.bikeName} · {bk.id}</strong>
+                      <span>
+                        {bk.userName || 'Rider'} · {bk.city.toUpperCase()} · {bk.pickup} → {bk.dropoff}
+                      </span>
+                    </div>
+                    <strong className="admin-bike-price">₹{bk.total}</strong>
+                    <div className="admin-bike-actions">
+                      <select
+                        value={bk.status || 'Confirmed'}
+                        aria-label={`Booking status for ${bk.id}`}
+                        className="maint-select"
+                        onChange={e => {
+                          updateBookingStatus(bk.id, e.target.value);
+                          showToast(`Booking ${bk.id} marked ${e.target.value}`);
+                        }}
+                      >
+                        <option value="Confirmed">Confirmed</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Cancelled">Cancelled</option>
+                      </select>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="dashboard-empty-copy">No demo bookings placed yet.</p>
+            )}
+          </section>
         )}
 
         {activeTab === 'maintenance' && (
@@ -519,24 +654,36 @@ export default function AdminPage() {
 
             <section className="admin-fleet-section">
               <div className="section-header">
-                <div><h2>Current fleet</h2><p>{bikes.length} listing{bikes.length === 1 ? '' : 's'}</p></div>
+                <div><h2>Current fleet &amp; availability</h2><p>{bikes.length} listing{bikes.length === 1 ? '' : 's'}</p></div>
               </div>
               {bikes.length ? (
                 <div className="admin-bike-list">
-                  {bikes.map(bike => (
-                    <article key={bike.id} className="admin-bike-row">
-                      <img src={bike.image} alt={bike.name} />
-                      <div className="admin-bike-info">
-                        <strong>{bike.name}</strong>
-                        <span>{bike.category} · {bike.fuelType || 'Petrol'} · {bike.cc}</span>
-                      </div>
-                      <strong className="admin-bike-price">₹{bike.price}/day</strong>
-                      <div className="admin-bike-actions">
-                        <Button variant="secondary" onClick={() => handleEdit(bike)}>Edit</Button>
-                        <Button variant="danger" onClick={() => handleDelete(bike)}>Delete</Button>
-                      </div>
-                    </article>
-                  ))}
+                  {bikes.map(bike => {
+                    const isAvail = bike.available !== false;
+                    return (
+                      <article key={bike.id} className="admin-bike-row">
+                        <img src={bike.image} alt={bike.name} />
+                        <div className="admin-bike-info">
+                          <strong>{bike.name}</strong>
+                          <span>{bike.category} · {bike.fuelType || 'Petrol'} · {bike.cc}</span>
+                        </div>
+                        <strong className="admin-bike-price">₹{bike.price}/day</strong>
+                        <div className="admin-bike-actions">
+                          <Button
+                            variant="secondary"
+                            onClick={() => {
+                              toggleBikeAvailability(bike.id);
+                              showToast(`${bike.name} marked ${isAvail ? 'Unavailable' : 'Available'}`);
+                            }}
+                          >
+                            {isAvail ? 'Available ✓' : 'Paused'}
+                          </Button>
+                          <Button variant="secondary" onClick={() => handleEdit(bike)}>Edit</Button>
+                          <Button variant="danger" onClick={() => handleDelete(bike)}>Delete</Button>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               ) : <p className="dashboard-empty-copy">No bike listings. Add one above.</p>}
             </section>

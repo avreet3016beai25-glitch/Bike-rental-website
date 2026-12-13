@@ -11,6 +11,7 @@ import { RydoProvider } from './context/RydoContext';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import RydoAssistant from './components/RydoAssistant';
+import BackToTop from './components/BackToTop';
 import ToastContainer from './components/ToastContainer';
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -51,6 +52,7 @@ function AppLayout() {
       <Header />
       <Outlet />
       <Footer />
+      <BackToTop />
       <RydoAssistant />
     </>
   );

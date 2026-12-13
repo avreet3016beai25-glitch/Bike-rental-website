@@ -5,6 +5,7 @@ import { useRydo } from '../context/RydoContext';
 import BookingSearchForm from '../components/home/BookingSearchForm';
 import SmartRideMatcher from '../components/home/SmartRideMatcher';
 import FleetCatalog from '../components/home/FleetCatalog';
+import RentalCalculator from '../components/home/RentalCalculator';
 import FuelEstimator from '../components/home/FuelEstimator';
 import StationRadarHub from '../components/home/StationRadarHub';
 import CockpitSimulator from '../components/home/CockpitSimulator';
@@ -156,6 +157,9 @@ export default function HomePage() {
         </div>
         <FleetCatalog />
       </section>
+
+      {/* RENTAL DURATION & FARE CALCULATOR */}
+      <RentalCalculator />
 
       {/* TRIP COST & FUEL ESTIMATOR */}
       <FuelEstimator />

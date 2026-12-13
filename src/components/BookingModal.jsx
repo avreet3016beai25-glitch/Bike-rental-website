@@ -11,8 +11,13 @@ export default function BookingModal({ bike, initialCity, initialDates, onClose 
     setCity,
     pickup,
     setPickup,
+    pickupTime,
+    setPickupTime,
     dropoff,
     setDropoff,
+    dropoffTime,
+    setDropoffTime,
+    duration,
     addons,
     setAddons,
     coupon,
@@ -25,6 +30,8 @@ export default function BookingModal({ bike, initialCity, initialDates, onClose 
     days,
     baseCost,
     addonsTotal,
+    gstAmount,
+    securityDeposit,
     discountAmount,
     grandTotal,
     handleApplyCoupon,
@@ -45,26 +52,20 @@ export default function BookingModal({ bike, initialCity, initialDates, onClose 
               <div className="modal-header">
                 <div className="modal-badge">CONFIRM RESERVATION</div>
                 <h2>{bike.name}</h2>
-                <p>{`Rate: ₹${bike.price}/day · Zero Security Deposit`}</p>
+                <p>{`Rate: ₹${bike.price}/day · ${securityDeposit === 0 ? 'Zero Security Deposit' : `₹${securityDeposit} Refundable Deposit`}`}</p>
               </div>
 
               <div className="modal-bike-preview">
                 <img src={bike.image} alt={bike.name} className="preview-thumb" />
                 <div className="preview-meta">
-                  <span>
-                    <i className="fa-solid fa-gauge-high" /> {bike.cc}
-                  </span>
-                  <span>
-                    <i className="fa-solid fa-gas-pump" /> {bike.mileage}
-                  </span>
-                  <span>
-                    <i className="fa-solid fa-gears" /> {bike.transmission}
-                  </span>
+                  <span><i className="fa-solid fa-gauge-high" /> {bike.cc}</span>
+                  <span><i className="fa-solid fa-gas-pump" /> {bike.mileage}</span>
+                  <span><i className="fa-solid fa-gears" /> {bike.transmission}</span>
                 </div>
               </div>
 
               <div className="modal-form-grid">
-                <div className="modal-field">
+                <div className="modal-field" style={{ gridColumn: '1 / -1' }}>
                   <label>
                     <i className="fa-solid fa-location-dot" /> Pickup City Hub
                   </label>
@@ -75,37 +76,34 @@ export default function BookingModal({ bike, initialCity, initialDates, onClose 
                       </option>
                     ))}
                   </select>
-                  <small className="booking-availability-note">
-                    Available in {availableCities.length} pickup {availableCities.length === 1 ? 'city' : 'cities'}.
-                  </small>
                 </div>
 
                 <div className="modal-field">
-                  <label>
-                    <i className="fa-regular fa-calendar-check" /> Pickup Date
-                  </label>
-                  <input
-                    type="date"
-                    min={today}
-                    value={pickup}
-                    onChange={e => setPickup(e.target.value)}
-                    required
-                  />
+                  <label><i className="fa-regular fa-calendar-check" /> Pickup Date</label>
+                  <input type="date" min={today} value={pickup} onChange={e => setPickup(e.target.value)} required />
                 </div>
 
                 <div className="modal-field">
-                  <label>
-                    <i className="fa-regular fa-calendar-xmark" /> Drop-off Date
-                  </label>
-                  <input
-                    type="date"
-                    min={pickup || today}
-                    value={dropoff}
-                    onChange={e => setDropoff(e.target.value)}
-                    required
-                  />
+                  <label><i className="fa-regular fa-clock" /> Pickup Time</label>
+                  <input type="time" value={pickupTime} onChange={e => setPickupTime(e.target.value)} required />
+                </div>
+
+                <div className="modal-field">
+                  <label><i className="fa-regular fa-calendar-xmark" /> Drop-off Date</label>
+                  <input type="date" min={pickup || today} value={dropoff} onChange={e => setDropoff(e.target.value)} required />
+                </div>
+
+                <div className="modal-field">
+                  <label><i className="fa-regular fa-clock" /> Drop-off Time</label>
+                  <input type="time" value={dropoffTime} onChange={e => setDropoffTime(e.target.value)} required />
                 </div>
               </div>
+
+              {!duration.isValid && (
+                <p className="booking-conflict-note" role="alert">
+                  Drop-off date and time must be after pickup.
+                </p>
+              )}
 
               {bookingConflict && (
                 <p className="booking-conflict-note" role="alert">
@@ -114,7 +112,7 @@ export default function BookingModal({ bike, initialCity, initialDates, onClose 
               )}
 
               <div className="addons-box">
-                <h4>Recommended Trip Add-ons</h4>
+                <h4>Optional Safety Gear &amp; Insurance</h4>
                 <label className="addon-check-row">
                   <input
                     type="checkbox"
@@ -141,6 +139,15 @@ export default function BookingModal({ bike, initialCity, initialDates, onClose 
                   />
                   <span>All-Weather Touring Riding Jacket</span>
                   <strong>{`+₹${99 * days} (₹99/day)`}</strong>
+                </label>
+                <label className="addon-check-row">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(addons.gloves)}
+                    onChange={e => setAddons({ ...addons, gloves: e.target.checked })}
+                  />
+                  <span>Armoured Riding Gloves</span>
+                  <strong>{`+₹${49 * days} (₹49/day)`}</strong>
                 </label>
               </div>
 
@@ -171,12 +178,12 @@ export default function BookingModal({ bike, initialCity, initialDates, onClose 
 
               <div className="cost-summary">
                 <div className="summary-line">
-                  <span>{`Base Rental (${days} day${days > 1 ? 's' : ''} × ₹${bike.price})`}</span>
+                  <span>{`Rental Charges (${days} day${days > 1 ? 's' : ''} × ₹${bike.price})`}</span>
                   <strong>{`₹${baseCost}`}</strong>
                 </div>
                 {addonsTotal > 0 && (
                   <div className="summary-line">
-                    <span>Trip Add-ons</span>
+                    <span>Add-ons &amp; Insurance</span>
                     <strong>{`+₹${addonsTotal}`}</strong>
                   </div>
                 )}
@@ -186,13 +193,25 @@ export default function BookingModal({ bike, initialCity, initialDates, onClose 
                     <strong>{`-₹${discountAmount}`}</strong>
                   </div>
                 )}
+                <div className="summary-line">
+                  <span>Taxes (18% GST)</span>
+                  <strong>{`+₹${gstAmount}`}</strong>
+                </div>
+                <div className="summary-line">
+                  <span>Security Deposit (Refundable)</span>
+                  <strong>{securityDeposit === 0 ? '₹0 (KYC Verified)' : `₹${securityDeposit}`}</strong>
+                </div>
                 <div className="summary-line grand-total">
-                  <span>Total Estimated Amount</span>
+                  <span>Total Payable (incl. GST)</span>
                   <strong>{`₹${grandTotal}`}</strong>
                 </div>
               </div>
 
-              <button type="submit" className="btn-primary modal-confirm-btn" disabled={Boolean(bookingConflict)}>
+              <button
+                type="submit"
+                className="btn-primary modal-confirm-btn"
+                disabled={Boolean(bookingConflict) || !duration.isValid}
+              >
                 <i className="fa-solid fa-lock" /> Confirm Reservation
               </button>
             </form>
@@ -211,18 +230,20 @@ export default function BookingModal({ bike, initialCity, initialDates, onClose 
                   <strong>{confirmedBooking.id}</strong>
                 </div>
                 <div className="ticket-row">
-                  <span>Dates:</span>
+                  <span>Pickup / Drop-off:</span>
                   <strong>
-                    {`${confirmedBooking.pickup} to ${confirmedBooking.dropoff} (${confirmedBooking.days} days)`}
+                    {`${confirmedBooking.pickup} (${confirmedBooking.pickupTime || '09:00'}) → ${confirmedBooking.dropoff} (${confirmedBooking.dropoffTime || '18:00'})`}
                   </strong>
                 </div>
                 <div className="ticket-row">
-                  <span>Total Amount:</span>
+                  <span>Total Amount (incl. GST):</span>
                   <strong>{`₹${confirmedBooking.total}`}</strong>
                 </div>
                 <div className="ticket-row">
                   <span>Security Deposit:</span>
-                  <strong style={{ color: '#22c55e' }}>₹0 (Zero Deposit)</strong>
+                  <strong style={{ color: '#22c55e' }}>
+                    {confirmedBooking.securityDeposit ? `₹${confirmedBooking.securityDeposit} at hub` : '₹0 (Zero Deposit)'}
+                  </strong>
                 </div>
               </div>
               <div className="success-actions-row">
@@ -231,7 +252,7 @@ export default function BookingModal({ bike, initialCity, initialDates, onClose 
                   className="btn-secondary print-invoice-btn"
                   onClick={() => setShowInvoice(true)}
                 >
-                  <i className="fa-solid fa-print" /> Print Tax Invoice
+                  <i className="fa-solid fa-print" /> View / Download Invoice
                 </button>
                 <button type="button" className="btn-primary" onClick={onClose}>
                   Done &amp; Return

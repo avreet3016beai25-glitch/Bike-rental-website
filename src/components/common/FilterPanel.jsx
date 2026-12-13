@@ -3,8 +3,8 @@ import { CITIES_DATA } from '../../data/rydoData';
 import Button from './Button';
 
 /**
- * Presentational FilterPanel component rendering type, price, location, and sort filters.
- * Emits filter change events upward to the parent container.
+ * Presentational FilterPanel component rendering category, price, fuelType,
+ * transmission, availability, location, and sort filters.
  */
 export default function FilterPanel({
   filters,
@@ -50,6 +50,53 @@ export default function FilterPanel({
                 {city.name}
               </option>
             ))}
+          </select>
+        </div>
+
+        <div className="filter-control-item">
+          <label htmlFor="filter-fuel">
+            <i className="fa-solid fa-gas-pump" /> Fuel Type
+          </label>
+          <select
+            id="filter-fuel"
+            value={filters.fuelType || 'all'}
+            onChange={e => onFilterChange('fuelType', e.target.value)}
+            className="fleet-sort-select"
+          >
+            <option value="all">All Fuel Types</option>
+            <option value="Petrol">Petrol</option>
+            <option value="Electric">Electric (EV)</option>
+          </select>
+        </div>
+
+        <div className="filter-control-item">
+          <label htmlFor="filter-transmission">
+            <i className="fa-solid fa-gears" /> Transmission
+          </label>
+          <select
+            id="filter-transmission"
+            value={filters.transmission || 'all'}
+            onChange={e => onFilterChange('transmission', e.target.value)}
+            className="fleet-sort-select"
+          >
+            <option value="all">All Transmissions</option>
+            <option value="Manual">Manual</option>
+            <option value="Automatic">Automatic</option>
+          </select>
+        </div>
+
+        <div className="filter-control-item">
+          <label htmlFor="filter-availability">
+            <i className="fa-solid fa-circle-check" /> Availability
+          </label>
+          <select
+            id="filter-availability"
+            value={filters.availability || 'all'}
+            onChange={e => onFilterChange('availability', e.target.value)}
+            className="fleet-sort-select"
+          >
+            <option value="all">All Fleet</option>
+            <option value="available">Available Now</option>
           </select>
         </div>
 

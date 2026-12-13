@@ -56,6 +56,7 @@ export function RydoProvider({ children }) {
   const [user, setUserState] = useLocalStorage('rydo_user', null);
   const [bookings, setBookings] = useLocalStorage('rydo_bookings', []);
   const [favorites, setFavorites] = useLocalStorage('rydo_favorites', ['re-classic-350']);
+  const [recentlyViewed, setRecentlyViewed] = useLocalStorage('rydo_recently_viewed', ['re-classic-350', 'ktm-duke-390']);
   const [bikes, setBikes] = useLocalStorage('rydo_bikes', BIKES_DATA);
   const [reviews, setReviews] = useLocalStorage('rydo_reviews', INITIAL_REVIEWS);
   const [kyc, setKycState] = useLocalStorage('rydo_kyc', DEFAULT_KYC);
@@ -115,6 +116,11 @@ export function RydoProvider({ children }) {
     showToast('You have been signed out.');
   }, [setUserState, showToast]);
 
+  const addRecentlyViewed = useCallback((bikeId) => {
+    if (!bikeId) return;
+    setRecentlyViewed(prev => [bikeId, ...prev.filter(id => id !== bikeId)].slice(0, 6));
+  }, [setRecentlyViewed]);
+
   const addBooking = useCallback((booking) => {
     const stored = readStorage('rydo_bookings', bookings);
     const storedBookings = Array.isArray(stored) ? stored : bookings;
@@ -131,10 +137,20 @@ export function RydoProvider({ children }) {
 
     const updated = [enrichedBooking, ...storedBookings];
     setBookings(updated);
+
+    // Reward loyalty XP on booking
+    const earnedXp = Math.max(50, Math.round((Number(enrichedBooking.total) || 500) / 10));
+    setLoyaltyState(prev => ({
+      ...prev,
+      xp: prev.xp + earnedXp,
+      ridesCompleted: prev.ridesCompleted + 1,
+      kmsRidden: prev.kmsRidden + (enrichedBooking.days || 1) * 85
+    }));
+
     postBooking(enrichedBooking);
     realtimeSocket.emitReservation(enrichedBooking);
     return true;
-  }, [bookings, setBookings]);
+  }, [bookings, setBookings, setLoyaltyState]);
 
   const advancePickupStage = useCallback((bookingId, nextStage) => {
     setBookings(prev =>
@@ -142,8 +158,29 @@ export function RydoProvider({ children }) {
     );
   }, [setBookings]);
 
+  const updateBookingStatus = useCallback((bookingId, nextStatus) => {
+    setBookings(prev =>
+      prev.map(b => {
+        if (b.id !== bookingId) return b;
+        if (nextStatus === 'Cancelled' && b.status !== 'Cancelled') {
+          realtimeSocket.emitCancellation(b);
+        }
+        return {
+          ...b,
+          status: nextStatus,
+          cancelledAt: nextStatus === 'Cancelled' ? new Date().toISOString() : b.cancelledAt
+        };
+      })
+    );
+  }, [setBookings]);
+
+  const cancelBooking = useCallback((bookingId) => {
+    updateBookingStatus(bookingId, 'Cancelled');
+    showToast('Reservation cancelled. Moved to Cancelled Bookings.');
+  }, [updateBookingStatus, showToast]);
+
   const addBike = useCallback((bike) => {
-    setBikes(prev => [bike, ...prev]);
+    setBikes(prev => [{ available: true, ...bike }, ...prev]);
     setMaintenance(prev => ({
       ...prev,
       [bike.id]: {
@@ -161,10 +198,21 @@ export function RydoProvider({ children }) {
     setBikes(prev => prev.map(bike => (bike.id === bikeId ? { ...bike, ...changes } : bike)));
   }, [setBikes]);
 
+  const toggleBikeAvailability = useCallback((bikeId) => {
+    setBikes(prev =>
+      prev.map(bike => {
+        if (bike.id !== bikeId) return bike;
+        const nextAvail = bike.available === false;
+        return { ...bike, available: nextAvail };
+      })
+    );
+  }, [setBikes]);
+
   const deleteBike = useCallback((bikeId) => {
     setBikes(prev => prev.filter(bike => bike.id !== bikeId));
     setFavorites(prev => prev.filter(id => id !== bikeId));
-  }, [setBikes, setFavorites]);
+    setRecentlyViewed(prev => prev.filter(id => id !== bikeId));
+  }, [setBikes, setFavorites, setRecentlyViewed]);
 
   const updateMaintenance = useCallback((bikeId, changes) => {
     setMaintenance(prev => ({
@@ -183,15 +231,6 @@ export function RydoProvider({ children }) {
     }));
   }, [setMaintenance]);
 
-  const cancelBooking = useCallback((bookingId) => {
-    setBookings(prev => {
-      const target = prev.find(b => b.id === bookingId);
-      if (target) realtimeSocket.emitCancellation(target);
-      return prev.filter(b => b.id !== bookingId);
-    });
-    showToast('Reservation canceled.');
-  }, [setBookings, showToast]);
-
   const toggleFavorite = useCallback((bikeId) => {
     setFavorites(prev =>
       prev.includes(bikeId)
@@ -203,6 +242,17 @@ export function RydoProvider({ children }) {
   const addReview = useCallback((review) => {
     setReviews(prev => [review, ...prev]);
   }, [setReviews]);
+
+  const getBikeAverageRating = useCallback((bike) => {
+    if (!bike) return 4.8;
+    const userReviews = reviews.filter(
+      r => r.bikeId === bike.id || r.bike === bike.name
+    );
+    if (!userReviews.length) return bike.rating;
+    const baseWeight = 3;
+    const sum = bike.rating * baseWeight + userReviews.reduce((acc, r) => acc + Number(r.rating || 5), 0);
+    return Number((sum / (baseWeight + userReviews.length)).toFixed(1));
+  }, [reviews]);
 
   const setKyc = useCallback((kycData) => {
     setKycState(kycData);
@@ -238,17 +288,22 @@ export function RydoProvider({ children }) {
     bookings,
     addBooking,
     advancePickupStage,
+    updateBookingStatus,
     cancelBooking,
     bikes,
     addBike,
     updateBike,
+    toggleBikeAvailability,
     deleteBike,
     maintenance,
     updateMaintenance,
     favorites,
     toggleFavorite,
+    recentlyViewed,
+    addRecentlyViewed,
     reviews,
     addReview,
+    getBikeAverageRating,
     kyc,
     setKyc,
     loyalty,

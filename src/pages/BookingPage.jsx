@@ -15,16 +15,17 @@ import {
   completeCheckoutFlow,
   resetBookingFlow
 } from '../store/bookingFlowSlice';
-import { calculateDaysDifference, getLocalDateString } from '../utils/dateUtils';
+import { calculateRentalDuration, getLocalDateString } from '../utils/dateUtils';
 import { findBookingConflict } from '../utils/bookingUtils';
 import Button from '../components/common/Button';
+import Breadcrumbs from '../components/common/Breadcrumbs';
 import PaymentCheckout from '../components/PaymentCheckout';
 import PickupTracker from '../components/PickupTracker';
 import InvoiceModal from '../components/InvoiceModal';
 
 const STEPS = [
-  { num: 1, title: 'Ride & Dates' },
-  { num: 2, title: 'Add-ons & Promo' },
+  { num: 1, title: 'Ride, Dates & Time' },
+  { num: 2, title: 'Gear, Insurance & Promo' },
   { num: 3, title: 'Stripe Payment' },
   { num: 4, title: 'Tracker & Invoice' }
 ];
@@ -46,7 +47,6 @@ export default function BookingPage() {
   const today = getLocalDateString(new Date());
   const queryBikeId = searchParams.get('bikeId');
 
-  // If navigated directly with ?bikeId=..., pre-select that bike in Redux flow
   useEffect(() => {
     document.title = 'Booking & Checkout | Rydo';
     if (queryBikeId) {
@@ -70,21 +70,28 @@ export default function BookingPage() {
     [activeBike]
   );
 
-  // Use Redux cart items if present, otherwise build a single active checkout item from flow state
   const checkoutItems = useMemo(() => {
+    const computeItem = (item) => {
+      const dur = calculateRentalDuration(
+        item.pickup,
+        item.pickupTime || flow.pickupTime || '09:00',
+        item.dropoff,
+        item.dropoffTime || flow.dropoffTime || '18:00'
+      );
+      const days = dur.billableDays;
+      const base = item.price * days;
+      const addons =
+        (flow.addons.insurance ? 149 * days : 0) +
+        (flow.addons.jacket ? 99 * days : 0) +
+        (flow.addons.gloves ? 49 * days : 0);
+      return { ...item, days, duration: dur, base, addons };
+    };
+
     if (cartItems.length > 0) {
-      return cartItems.map(item => {
-        const days = calculateDaysDifference(item.pickup, item.dropoff);
-        const base = item.price * days;
-        const addons = (flow.addons.insurance ? 149 * days : 0) + (flow.addons.jacket ? 99 * days : 0);
-        return { ...item, days, base, addons };
-      });
+      return cartItems.map(computeItem);
     }
     if (!activeBike) return [];
-    const days = calculateDaysDifference(flow.pickup, flow.dropoff);
-    const base = activeBike.price * days;
-    const addons = (flow.addons.insurance ? 149 * days : 0) + (flow.addons.jacket ? 99 * days : 0);
-    return [{
+    return [computeItem({
       cartItemId: 'direct-flow',
       bikeId: activeBike.id,
       bikeName: activeBike.name,
@@ -94,32 +101,38 @@ export default function BookingPage() {
       mileage: activeBike.mileage,
       city: availableCities.some(c => c.id === flow.city) ? flow.city : (availableCities[0]?.id || 'bengaluru'),
       pickup: flow.pickup,
+      pickupTime: flow.pickupTime || '09:00',
       dropoff: flow.dropoff,
-      days,
-      base,
-      addons
-    }];
-  }, [cartItems, activeBike, availableCities, flow.city, flow.pickup, flow.dropoff, flow.addons]);
+      dropoffTime: flow.dropoffTime || '18:00'
+    })];
+  }, [cartItems, activeBike, availableCities, flow]);
 
-  const subtotal = useMemo(
-    () => checkoutItems.reduce((sum, item) => sum + item.base + item.addons, 0),
+  const rentalCharges = useMemo(
+    () => checkoutItems.reduce((sum, item) => sum + item.base, 0),
+    [checkoutItems]
+  );
+  const addonsTotal = useMemo(
+    () => checkoutItems.reduce((sum, item) => sum + item.addons, 0),
     [checkoutItems]
   );
 
   const discountAmount = useMemo(() => {
     if (!appliedCoupon) return 0;
-    const baseTotal = checkoutItems.reduce((sum, item) => sum + item.base, 0);
     if (appliedCoupon.discountPercent) {
-      return Math.round((baseTotal * appliedCoupon.discountPercent) / 100);
+      return Math.round((rentalCharges * appliedCoupon.discountPercent) / 100);
     }
     if (appliedCoupon.fixedDiscount) {
-      return Math.min(appliedCoupon.fixedDiscount, baseTotal);
+      return Math.min(appliedCoupon.fixedDiscount, rentalCharges);
     }
     return 0;
-  }, [appliedCoupon, checkoutItems]);
+  }, [appliedCoupon, rentalCharges]);
 
-  const grandTotal = Math.max(0, subtotal - discountAmount);
+  const taxableSubtotal = Math.max(0, rentalCharges + addonsTotal - discountAmount);
+  const gstAmount = Math.round(taxableSubtotal * 0.18);
+  const securityDeposit = kyc?.verified ? 0 : 1500;
+  const grandTotal = taxableSubtotal + gstAmount;
 
+  const hasInvalidDates = checkoutItems.some(item => !item.duration.isValid || item.pickup < today);
   const conflicts = useMemo(
     () => checkoutItems.map(item => findBookingConflict(bookings, item)).filter(Boolean),
     [checkoutItems, bookings]
@@ -136,10 +149,12 @@ export default function BookingPage() {
       mileage: activeBike.mileage,
       city: flow.city,
       pickup: flow.pickup,
+      pickupTime: flow.pickupTime,
       dropoff: flow.dropoff,
+      dropoffTime: flow.dropoffTime,
       addons: flow.addons
     }));
-    showToast(`${activeBike.name} added to Redux Cart!`);
+    showToast(`${activeBike.name} added to Booking Cart!`);
   }
 
   function handleApplyCoupon(e) {
@@ -168,8 +183,10 @@ export default function BookingPage() {
     const createdRecords = [];
     const totalItems = checkoutItems.length || 1;
     const perItemDiscount = Math.round(discountAmount / totalItems);
+    const perItemGst = Math.round(gstAmount / totalItems);
 
     checkoutItems.forEach(item => {
+      const itemTaxable = Math.max(0, item.base + item.addons - perItemDiscount);
       const record = {
         id: `RYDO-${Math.floor(100000 + Math.random() * 900000)}`,
         bikeId: item.bikeId,
@@ -178,12 +195,18 @@ export default function BookingPage() {
         pricePerDay: item.price,
         city: item.city,
         pickup: item.pickup,
+        pickupTime: item.pickupTime || '09:00',
         dropoff: item.dropoff,
+        dropoffTime: item.dropoffTime || '18:00',
         days: item.days,
         addons: flow.addons,
+        rentalCharges: item.base,
+        addonsTotal: item.addons,
+        gstAmount: perItemGst,
+        securityDeposit,
         discount: perItemDiscount,
         coupon: appliedCoupon ? appliedCoupon.code : null,
-        total: Math.max(0, item.base + item.addons - perItemDiscount),
+        total: itemTaxable + perItemGst,
         status: 'Confirmed',
         paymentIntentId: paymentIntent.id,
         paymentMethod: paymentIntent.method,
@@ -210,13 +233,21 @@ export default function BookingPage() {
   return (
     <main className="page-shell rydo-feature-page">
       <section className="section">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', to: '/home' },
+            { label: 'Browse Bikes', to: '/bikes' },
+            { label: 'Booking & Checkout' }
+          ]}
+        />
+
         <div className="section-header browse-header-row">
           <div>
             <div className="badge-pill">
-              <i className="fa-solid fa-layer-group" /> REDUX TOOLKIT MULTI-STEP CHECKOUT
+              <i className="fa-solid fa-layer-group" /> STEP-BY-STEP BOOKING &amp; CHECKOUT
             </div>
             <h1>Reserve Your Ride</h1>
-            <p>Global cart state, live conflict validation, Stripe Elements payment, and instant pickup tracking.</p>
+            <p>Select pickup &amp; drop-off date/time, optional gear, and view a live itemized price breakdown.</p>
           </div>
           <Link to="/bikes" className="btn-secondary">
             <i className="fa-solid fa-plus" /> Add More Bikes
@@ -243,12 +274,12 @@ export default function BookingPage() {
           <div className="booking-main-panel">
             {flow.step === 1 && (
               <div className="booking-step-card">
-                <h2>1. Configure Bikes, Hubs &amp; Dates</h2>
+                <h2>1. Configure Bikes, Hubs, Dates &amp; Times</h2>
 
                 {cartItems.length > 0 ? (
                   <div className="redux-cart-list">
                     <div className="cart-banner-head">
-                      <strong>Redux Booking Cart ({cartItems.length} bike{cartItems.length > 1 ? 's' : ''})</strong>
+                      <strong>Booking Cart ({cartItems.length} bike{cartItems.length > 1 ? 's' : ''})</strong>
                       <button
                         type="button"
                         className="clear-city-btn"
@@ -262,7 +293,9 @@ export default function BookingPage() {
                         <img src={item.bikeImage} alt={item.bikeName} />
                         <div className="redux-cart-info">
                           <strong>{item.bikeName}</strong>
-                          <span>{item.city.toUpperCase()} · {item.pickup} → {item.dropoff} ({item.days}d)</span>
+                          <span>
+                            {item.city.toUpperCase()} · {item.pickup} ({item.pickupTime || '09:00'}) → {item.dropoff} ({item.dropoffTime || '18:00'}) · {item.days}d
+                          </span>
                         </div>
                         <strong className="redux-cart-price">₹{item.base}</strong>
                         <button
@@ -319,12 +352,30 @@ export default function BookingPage() {
                         </label>
 
                         <label className="modal-field">
+                          Pickup Time
+                          <input
+                            type="time"
+                            value={flow.pickupTime || '09:00'}
+                            onChange={e => dispatch(updateBookingDetails({ pickupTime: e.target.value }))}
+                          />
+                        </label>
+
+                        <label className="modal-field">
                           Drop-off Date
                           <input
                             type="date"
                             min={flow.pickup || today}
                             value={flow.dropoff}
                             onChange={e => dispatch(updateBookingDetails({ dropoff: e.target.value }))}
+                          />
+                        </label>
+
+                        <label className="modal-field">
+                          Drop-off Time
+                          <input
+                            type="time"
+                            value={flow.dropoffTime || '18:00'}
+                            onChange={e => dispatch(updateBookingDetails({ dropoffTime: e.target.value }))}
                           />
                         </label>
                       </div>
@@ -338,6 +389,12 @@ export default function BookingPage() {
                   )
                 )}
 
+                {hasInvalidDates && (
+                  <p className="booking-conflict-note" role="alert">
+                    Pickup cannot be in the past and drop-off date/time must be after pickup.
+                  </p>
+                )}
+
                 {conflicts.length > 0 && (
                   <p className="booking-conflict-note" role="alert">
                     One or more selected bikes already have a confirmed reservation for those dates. Please adjust dates or remove the conflicting item.
@@ -347,10 +404,10 @@ export default function BookingPage() {
                 <div className="booking-step-actions">
                   <Button
                     variant="primary"
-                    disabled={checkoutItems.length === 0 || conflicts.length > 0}
+                    disabled={checkoutItems.length === 0 || conflicts.length > 0 || hasInvalidDates}
                     onClick={() => dispatch(setBookingStep(2))}
                   >
-                    Continue to Add-ons <i className="fa-solid fa-arrow-right" />
+                    Continue to Gear &amp; Insurance <i className="fa-solid fa-arrow-right" />
                   </Button>
                 </div>
               </div>
@@ -358,10 +415,10 @@ export default function BookingPage() {
 
             {flow.step === 2 && (
               <div className="booking-step-card">
-                <h2>2. Gear Add-ons &amp; Promo Discounts</h2>
+                <h2>2. Helmet, Safety Gear, Insurance &amp; Promo</h2>
 
                 <div className="addons-box">
-                  <h4>Recommended Trip Add-ons</h4>
+                  <h4>Recommended Safety Gear &amp; Insurance</h4>
                   <label className="addon-check-row">
                     <input
                       type="checkbox"
@@ -387,6 +444,15 @@ export default function BookingPage() {
                       onChange={e => dispatch(updateBookingDetails({ addons: { ...flow.addons, jacket: e.target.checked } }))}
                     />
                     <span>All-Weather Touring Riding Jacket (₹99/day per bike)</span>
+                    <strong>Optional</strong>
+                  </label>
+                  <label className="addon-check-row">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(flow.addons.gloves)}
+                      onChange={e => dispatch(updateBookingDetails({ addons: { ...flow.addons, gloves: e.target.checked } }))}
+                    />
+                    <span>Armoured Riding Gloves (₹49/day per bike)</span>
                     <strong>Optional</strong>
                   </label>
                 </div>
@@ -416,7 +482,7 @@ export default function BookingPage() {
                   <span>
                     {kyc.verified
                       ? `Digital KYC Verified (${kyc.dlNumber}) — ₹0 Security Deposit Unlocked`
-                      : 'Tip: Verify DL in Zero-Deposit KYC for express 60-second hub pickup.'}
+                      : 'Security Deposit: ₹1,500 refundable at hub (or complete Zero-Deposit KYC for ₹0).'}
                   </span>
                 </div>
 
@@ -448,7 +514,7 @@ export default function BookingPage() {
                   </div>
                   <h2>Reservation &amp; Payment Confirmed!</h2>
                   <p>
-                    Automated GST invoices and live WebSocket pickup telemetry are ready below.
+                    Downloadable GST invoices and live pickup telemetry are ready below.
                   </p>
                 </div>
 
@@ -458,7 +524,7 @@ export default function BookingPage() {
                       <PickupTracker booking={bk} />
                       <div className="success-actions-row">
                         <Button variant="secondary" onClick={() => setInvoiceBooking(bk)}>
-                          <i className="fa-solid fa-file-invoice" /> View / Print Automated Invoice ({bk.id})
+                          <i className="fa-solid fa-file-invoice" /> View / Download Invoice ({bk.id})
                         </Button>
                       </div>
                     </div>
@@ -491,25 +557,33 @@ export default function BookingPage() {
 
           <aside className="booking-summary-sidebar">
             <div className="cost-summary">
-              <h3>Order Summary</h3>
-              {checkoutItems.map(item => (
-                <div key={item.cartItemId} className="summary-line">
-                  <span>{item.bikeName} ({item.days}d)</span>
-                  <strong>₹{item.base + item.addons}</strong>
-                </div>
-              ))}
+              <h3>Live Price Breakdown</h3>
+              <div className="summary-line">
+                <span>Rental Charges</span>
+                <strong>₹{rentalCharges.toLocaleString('en-IN')}</strong>
+              </div>
+              <div className="summary-line">
+                <span>Safety Gear &amp; Insurance</span>
+                <strong>+₹{addonsTotal.toLocaleString('en-IN')}</strong>
+              </div>
               {discountAmount > 0 && (
                 <div className="summary-line discount-line">
                   <span>Promo ({appliedCoupon?.code})</span>
-                  <strong>-₹{discountAmount}</strong>
+                  <strong>-₹{discountAmount.toLocaleString('en-IN')}</strong>
                 </div>
               )}
               <div className="summary-line">
+                <span>Taxes (18% GST)</span>
+                <strong>+₹{gstAmount.toLocaleString('en-IN')}</strong>
+              </div>
+              <div className="summary-line">
                 <span>Security Deposit</span>
-                <strong style={{ color: '#10b981' }}>₹0</strong>
+                <strong style={{ color: securityDeposit === 0 ? '#10b981' : undefined }}>
+                  {securityDeposit === 0 ? '₹0 (KYC Verified)' : `₹${securityDeposit}`}
+                </strong>
               </div>
               <div className="summary-line grand-total">
-                <span>Grand Total</span>
+                <span>Grand Total (incl. GST)</span>
                 <strong>₹{grandTotal.toLocaleString('en-IN')}</strong>
               </div>
             </div>

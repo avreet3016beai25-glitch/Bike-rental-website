@@ -8,8 +8,9 @@ import PickupTracker from '../components/PickupTracker';
 import BikeCard from '../components/home/BikeCard';
 import BookingModal from '../components/BookingModal';
 import Button from '../components/common/Button';
+import Breadcrumbs from '../components/common/Breadcrumbs';
 
-function BookingCard({ booking, isPast, onCancel, onInvoice }) {
+function BookingCard({ booking, badgeLabel, badgeClass, canCancel, onCancel, onInvoice }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   return (
@@ -21,11 +22,13 @@ function BookingCard({ booking, isPast, onCancel, onInvoice }) {
             <strong>{booking.bikeName}</strong>
             <span>{booking.id} · {booking.city}</span>
           </div>
-          <span className={`booking-status-chip ${isPast ? 'completed' : 'confirmed'}`}>
-            {isPast ? 'Completed' : booking.status || 'Confirmed'}
+          <span className={`booking-status-chip ${badgeClass}`}>
+            {badgeLabel}
           </span>
         </div>
-        <p>{booking.pickup} → {booking.dropoff} · {booking.days} day{booking.days === 1 ? '' : 's'}</p>
+        <p>
+          {booking.pickup} ({booking.pickupTime || '09:00'}) → {booking.dropoff} ({booking.dropoffTime || '18:00'}) · {booking.days} day{booking.days === 1 ? '' : 's'}
+        </p>
         <strong className="dashboard-booking-total">₹{booking.total}</strong>
         <div className="dashboard-booking-actions">
           <button type="button" className="btn-secondary" onClick={() => setDetailsOpen(value => !value)}>
@@ -34,7 +37,7 @@ function BookingCard({ booking, isPast, onCancel, onInvoice }) {
           <button type="button" className="btn-secondary" onClick={() => onInvoice(booking)}>
             Invoice
           </button>
-          {!isPast && (
+          {canCancel && (
             <button type="button" className="cancel-booking-btn" onClick={() => onCancel(booking.id)}>
               Cancel booking
             </button>
@@ -43,9 +46,11 @@ function BookingCard({ booking, isPast, onCancel, onInvoice }) {
         {detailsOpen && (
           <dl className="dashboard-booking-details">
             <div><dt>Pickup city</dt><dd>{booking.city}</dd></div>
-            <div><dt>Rental dates</dt><dd>{booking.pickup} to {booking.dropoff}</dd></div>
+            <div><dt>Schedule</dt><dd>{booking.pickup} to {booking.dropoff}</dd></div>
             <div><dt>Daily rate</dt><dd>₹{booking.pricePerDay || '—'}</dd></div>
             <div><dt>Coupon</dt><dd>{booking.coupon || 'None'}</dd></div>
+            <div><dt>Taxes (GST)</dt><dd>₹{booking.gstAmount ?? Math.round(booking.total * 0.18)}</dd></div>
+            <div><dt>Security deposit</dt><dd>{booking.securityDeposit ? `₹${booking.securityDeposit}` : '₹0'}</dd></div>
             {booking.paymentIntentId && (
               <div><dt>Stripe Payment</dt><dd>{booking.paymentIntentId}</dd></div>
             )}
@@ -60,25 +65,40 @@ function BookingCard({ booking, isPast, onCancel, onInvoice }) {
  * Nested Child Route: /dashboard/bookings (and /dashboard index)
  */
 export function DashboardBookings() {
-  const { bookings, cancelBooking } = useRydo();
+  const { bookings, bikes, favorites, recentlyViewed, toggleFavorite, cancelBooking, showToast } = useRydo();
   const [invoiceBooking, setInvoiceBooking] = useState(null);
+  const [bookingBike, setBookingBike] = useState(null);
+  const navigate = useNavigate();
   const today = getLocalDateString(new Date());
 
   const upcoming = useMemo(
     () => bookings
-      .filter(booking => booking.dropoff >= today)
+      .filter(b => b.status !== 'Cancelled' && b.status !== 'Completed' && b.dropoff >= today)
       .sort((a, b) => a.pickup.localeCompare(b.pickup)),
     [bookings, today]
   );
+
   const previous = useMemo(
     () => bookings
-      .filter(booking => booking.dropoff < today)
+      .filter(b => b.status !== 'Cancelled' && (b.status === 'Completed' || b.dropoff < today))
       .sort((a, b) => b.dropoff.localeCompare(a.dropoff)),
     [bookings, today]
   );
 
+  const cancelled = useMemo(
+    () => bookings.filter(b => b.status === 'Cancelled'),
+    [bookings]
+  );
+
+  const recentBikes = useMemo(
+    () => recentlyViewed.map(id => bikes.find(b => b.id === id)).filter(Boolean).slice(0, 3),
+    [recentlyViewed, bikes]
+  );
+
   function handleCancel(bookingId) {
-    if (window.confirm('Cancel this reservation?')) cancelBooking(bookingId);
+    if (window.confirm('Cancel this reservation? It will be moved to Cancelled Bookings.')) {
+      cancelBooking(bookingId);
+    }
   }
 
   return (
@@ -91,11 +111,19 @@ export function DashboardBookings() {
       )}
 
       <section className="dashboard-section">
-        <h2>Upcoming bookings</h2>
+        <h2>Upcoming bookings ({upcoming.length})</h2>
         {upcoming.length ? (
           <div className="dashboard-booking-list">
             {upcoming.map(booking => (
-              <BookingCard key={booking.id} booking={booking} onCancel={handleCancel} onInvoice={setInvoiceBooking} />
+              <BookingCard
+                key={booking.id}
+                booking={booking}
+                badgeLabel={booking.status || 'Confirmed'}
+                badgeClass="confirmed"
+                canCancel
+                onCancel={handleCancel}
+                onInvoice={setInvoiceBooking}
+              />
             ))}
           </div>
         ) : (
@@ -106,19 +134,76 @@ export function DashboardBookings() {
       </section>
 
       <section className="dashboard-section">
-        <h2>Previous bookings</h2>
+        <h2>Previous Bookings &amp; Trip History ({previous.length})</h2>
         {previous.length ? (
           <div className="dashboard-booking-list">
             {previous.map(booking => (
-              <BookingCard key={booking.id} booking={booking} isPast onCancel={handleCancel} onInvoice={setInvoiceBooking} />
+              <BookingCard
+                key={booking.id}
+                booking={booking}
+                badgeLabel="Completed"
+                badgeClass="completed"
+                canCancel={false}
+                onCancel={handleCancel}
+                onInvoice={setInvoiceBooking}
+              />
             ))}
           </div>
         ) : (
-          <p className="dashboard-empty-copy">Completed rides will appear here.</p>
+          <p className="dashboard-empty-copy">Completed rides and trip history will appear here.</p>
         )}
       </section>
 
+      <section className="dashboard-section">
+        <h2>Cancelled Bookings ({cancelled.length})</h2>
+        {cancelled.length ? (
+          <div className="dashboard-booking-list">
+            {cancelled.map(booking => (
+              <BookingCard
+                key={booking.id}
+                booking={booking}
+                badgeLabel="Cancelled"
+                badgeClass="cancelled"
+                canCancel={false}
+                onCancel={handleCancel}
+                onInvoice={setInvoiceBooking}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="dashboard-empty-copy">No cancelled bookings.</p>
+        )}
+      </section>
+
+      {recentBikes.length > 0 && (
+        <section className="dashboard-section">
+          <div className="section-header">
+            <div><h2>Recently Viewed Bikes</h2><p>Quickly resume browsing models you opened.</p></div>
+            <Link to="/bikes">Browse all →</Link>
+          </div>
+          <div className="fleet-grid">
+            {recentBikes.map(bike => (
+              <BikeCard
+                key={`dash-recent-${bike.id}`}
+                bike={bike}
+                isFavorite={favorites.includes(bike.id)}
+                isCompared={false}
+                showCompare={false}
+                availabilityLabel={`Available in ${bike.cities.length} cities`}
+                onToggleFavorite={id => {
+                  toggleFavorite(id);
+                  showToast('Wishlist updated.');
+                }}
+                onSelect={b => navigate(`/bikes/${b.id}`)}
+                onBook={setBookingBike}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       {invoiceBooking && <InvoiceModal booking={invoiceBooking} onClose={() => setInvoiceBooking(null)} />}
+      {bookingBike && <BookingModal bike={bookingBike} onClose={() => setBookingBike(null)} />}
     </>
   );
 }
@@ -184,16 +269,18 @@ export function DashboardProfile() {
         </form>
 
         <div className="admin-form-section profile-loyalty-card">
-          <h2>Rydo Miles &amp; Verification</h2>
+          <h2>Loyalty Points &amp; Rewards</h2>
           <div className="ocr-data-card">
             <div className="ocr-row"><span>Loyalty Tier</span><strong>{loyalty.tier}</strong></div>
-            <div className="ocr-row"><span>Available XP</span><strong>{loyalty.xp} XP</strong></div>
+            <div className="ocr-row"><span>Available XP Points</span><strong>{loyalty.xp} XP</strong></div>
+            <div className="ocr-row"><span>Total Rides Completed</span><strong>{loyalty.ridesCompleted} rides</strong></div>
             <div className="ocr-row"><span>Distance Ridden</span><strong>{loyalty.kmsRidden} km</strong></div>
+            <div className="ocr-row"><span>Claimed Vouchers</span><strong>{loyalty.claimedVouchers.length || 0}</strong></div>
             <div className="ocr-row"><span>Driving License</span><strong>{kyc.verified ? kyc.dlNumber : 'Not submitted'}</strong></div>
           </div>
           <div className="profile-quick-links">
             <Link to="/kyc" className="btn-secondary">Manage KYC</Link>
-            <Link to="/loyalty" className="btn-secondary">Redeem XP</Link>
+            <Link to="/loyalty" className="btn-secondary">Redeem XP Rewards</Link>
             {(user?.role === 'admin' || user?.role === 'fleet_manager') && (
               <Link to="/admin" className="btn-primary">Open Fleet Admin</Link>
             )}
@@ -208,7 +295,7 @@ export function DashboardProfile() {
  * Nested Child Route: /dashboard/wishlist
  */
 export function DashboardWishlist() {
-  const { bikes, favorites, toggleFavorite, showToast } = useRydo();
+  const { bikes, favorites, maintenance, toggleFavorite, showToast } = useRydo();
   const [bookingBike, setBookingBike] = useState(null);
   const navigate = useNavigate();
   const savedBikes = bikes.filter(bike => favorites.includes(bike.id));
@@ -223,7 +310,7 @@ export function DashboardWishlist() {
       <div className="section-header">
         <div>
           <h2>Saved bikes</h2>
-          <p>Your bookmarked rides synced with browser storage.</p>
+          <p>Your bookmarked rides with live availability and pricing.</p>
         </div>
         <Link to="/bikes" className="btn-secondary">Browse more bikes →</Link>
       </div>
@@ -237,6 +324,7 @@ export function DashboardWishlist() {
               isFavorite
               isCompared={false}
               showCompare={false}
+              maintenanceStatus={maintenance[bike.id]?.status || 'Operational'}
               availabilityLabel={`Available in ${bike.cities.length} cities`}
               onToggleFavorite={handleFavoriteToggle}
               onToggleCompare={() => {}}
@@ -260,16 +348,20 @@ export function DashboardWishlist() {
  * Protected Dashboard Layout Shell with Nested Child Routes (<Outlet />).
  */
 export default function DashboardPage() {
-  const { user, bookings, bikes, favorites } = useRydo();
+  const { user, bookings, bikes, favorites, loyalty } = useRydo();
   const today = getLocalDateString(new Date());
 
   const upcomingCount = useMemo(
-    () => bookings.filter(b => b.dropoff >= today).length,
+    () => bookings.filter(b => b.status !== 'Cancelled' && b.status !== 'Completed' && b.dropoff >= today).length,
     [bookings, today]
   );
-  const previousCount = useMemo(
-    () => bookings.filter(b => b.dropoff < today).length,
+  const completedCount = useMemo(
+    () => bookings.filter(b => b.status !== 'Cancelled' && (b.status === 'Completed' || b.dropoff < today)).length,
     [bookings, today]
+  );
+  const totalSpent = useMemo(
+    () => bookings.filter(b => b.status !== 'Cancelled').reduce((sum, b) => sum + Number(b.total || 0), 0),
+    [bookings]
   );
   const savedCount = bikes.filter(b => favorites.includes(b.id)).length;
 
@@ -280,21 +372,29 @@ export default function DashboardPage() {
   return (
     <main className="page-shell rydo-feature-page">
       <section className="section">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', to: '/home' },
+            { label: 'Rider Dashboard' }
+          ]}
+        />
+
         <div className="section-header dashboard-welcome">
           <div>
             <div className="badge-pill"><i className="fa-solid fa-gauge-high" /> PROTECTED RIDER DASHBOARD</div>
             <h1>Welcome{user?.name ? `, ${user.name.split(' ')[0]}` : ' to My Rydo'}</h1>
-            <p>Nested routes for bookings, rider profile, and saved rides.</p>
+            <p>Track bookings, trip history, total spend, loyalty rewards, and saved bikes.</p>
           </div>
           <Link to="/booking" className="btn-primary">
             <i className="fa-solid fa-plus" /> New Booking
           </Link>
         </div>
 
-        <div className="dashboard-stats-grid">
+        <div className="dashboard-stats-grid dashboard-stats-four">
           <article><span>Upcoming rides</span><strong>{upcomingCount}</strong></article>
-          <article><span>Previous rides</span><strong>{previousCount}</strong></article>
-          <article><span>Saved bikes</span><strong>{savedCount}</strong></article>
+          <article><span>Total rides completed</span><strong>{completedCount + (loyalty?.ridesCompleted || 0)}</strong></article>
+          <article><span>Total money spent</span><strong>₹{totalSpent.toLocaleString('en-IN')}</strong></article>
+          <article><span>Loyalty XP ({loyalty?.tier})</span><strong>{loyalty?.xp || 0} XP</strong></article>
         </div>
 
         <nav className="dashboard-nested-tabs" aria-label="Dashboard sections">
@@ -302,13 +402,13 @@ export default function DashboardPage() {
             to="/dashboard/bookings"
             className={({ isActive }) => `dashboard-tab-link${isActive ? ' is-active' : ''}`}
           >
-            <i className="fa-solid fa-calendar-check" /> Bookings &amp; Tracker
+            <i className="fa-solid fa-calendar-check" /> Bookings &amp; History
           </NavLink>
           <NavLink
             to="/dashboard/profile"
             className={({ isActive }) => `dashboard-tab-link${isActive ? ' is-active' : ''}`}
           >
-            <i className="fa-solid fa-id-badge" /> Profile &amp; KYC
+            <i className="fa-solid fa-id-badge" /> Profile &amp; Rewards
           </NavLink>
           <NavLink
             to="/dashboard/wishlist"

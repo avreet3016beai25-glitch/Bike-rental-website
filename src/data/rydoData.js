@@ -85,7 +85,14 @@ export const BIKES_DATA = [
     rating: 4.8,
     reviews: 1240,
     tag: 'Most Popular Cruiser',
+    badge: 'Best Seller',
+    available: true,
     image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT_c7QqnoEzld0TkF3PDAV7kJWrRSUQ1lUk68aPV5jnGw&s=10',
+    gallery: [
+      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT_c7QqnoEzld0TkF3PDAV7kJWrRSUQ1lUk68aPV5jnGw&s=10',
+      'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=900',
+      'https://images.unsplash.com/photo-1558980664-2506fca6bfc2?q=80&w=900'
+    ],
     cities: ['bengaluru', 'goa', 'delhi', 'mumbai', 'leh']
   },
   {
@@ -104,7 +111,14 @@ export const BIKES_DATA = [
     rating: 4.9,
     reviews: 890,
     tag: 'Sports Performance',
+    badge: 'Popular',
+    available: true,
     image: 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?q=80&w=800',
+    gallery: [
+      'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?q=80&w=800',
+      'https://images.unsplash.com/photo-1609630875171-b1321377ee65?q=80&w=900',
+      'https://images.unsplash.com/photo-1558981806-ec527fa84c39?q=80&w=900'
+    ],
     cities: ['bengaluru', 'delhi', 'mumbai', 'goa']
   },
   {
@@ -123,7 +137,14 @@ export const BIKES_DATA = [
     rating: 4.7,
     reviews: 630,
     tag: 'Track-Ready',
+    badge: 'Popular',
+    available: true,
     image: 'https://images.unsplash.com/photo-1609630875171-b1321377ee65?q=80&w=800',
+    gallery: [
+      'https://images.unsplash.com/photo-1609630875171-b1321377ee65?q=80&w=800',
+      'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?q=80&w=800',
+      'https://images.unsplash.com/photo-1558981806-ec527fa84c39?q=80&w=900'
+    ],
     cities: ['bengaluru', 'delhi', 'mumbai', 'goa', 'leh']
   },
   {
@@ -142,7 +163,14 @@ export const BIKES_DATA = [
     rating: 4.6,
     reviews: 520,
     tag: '100% Electric',
+    badge: 'New Arrival',
+    available: true,
     image: 'https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?q=80&w=800',
+    gallery: [
+      'https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?q=80&w=800',
+      'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=900',
+      'https://images.unsplash.com/photo-1609630875171-b1321377ee65?q=80&w=800'
+    ],
     cities: ['bengaluru', 'delhi', 'mumbai', 'goa']
   },
   {
@@ -161,7 +189,14 @@ export const BIKES_DATA = [
     rating: 4.5,
     reviews: 1850,
     tag: 'Easy Commuter',
+    badge: 'Budget Friendly',
+    available: true,
     image: 'https://motoshare.in/storage/vechile_image/vechile_image1724709543.webp',
+    gallery: [
+      'https://motoshare.in/storage/vechile_image/vechile_image1724709543.webp',
+      'https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?q=80&w=800',
+      'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=900'
+    ],
     cities: ['bengaluru', 'goa', 'delhi', 'mumbai', 'leh']
   },
   {
@@ -180,7 +215,14 @@ export const BIKES_DATA = [
     rating: 4.9,
     reviews: 1420,
     tag: 'Adventure Ready',
+    badge: 'Best Seller',
+    available: true,
     image: 'https://images.unsplash.com/photo-1558980664-2506fca6bfc2?q=80&w=800',
+    gallery: [
+      'https://images.unsplash.com/photo-1558980664-2506fca6bfc2?q=80&w=800',
+      'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=900',
+      'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?q=80&w=800'
+    ],
     cities: ['bengaluru', 'goa', 'delhi', 'mumbai', 'leh']
   },
   {
@@ -199,7 +241,14 @@ export const BIKES_DATA = [
     rating: 4.6,
     reviews: 410,
     tag: 'Street Fighter',
+    badge: 'Budget Friendly',
+    available: true,
     image: 'https://www.rentrip.in/uploads/products/bike/500x350/593184IMG_1550570328.webp',
+    gallery: [
+      'https://www.rentrip.in/uploads/products/bike/500x350/593184IMG_1550570328.webp',
+      'https://images.unsplash.com/photo-1609630875171-b1321377ee65?q=80&w=800',
+      'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?q=80&w=800'
+    ],
     cities: ['bengaluru', 'delhi', 'mumbai']
   },
   {
@@ -218,7 +267,14 @@ export const BIKES_DATA = [
     rating: 4.5,
     reviews: 580,
     tag: 'City Cruiser',
+    badge: 'Budget Friendly',
+    available: true,
     image: 'https://www.rentrip.in/uploads/products/bike/500x350/593184IMG_1598686806.webp',
+    gallery: [
+      'https://www.rentrip.in/uploads/products/bike/500x350/593184IMG_1598686806.webp',
+      'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?q=80&w=800',
+      'https://images.unsplash.com/photo-1609630875171-b1321377ee65?q=80&w=800'
+    ],
     cities: ['bengaluru', 'delhi', 'mumbai', 'goa']
   },
   {
@@ -237,7 +293,14 @@ export const BIKES_DATA = [
     rating: 4.8,
     reviews: 730,
     tag: 'Weekend Escape',
+    badge: 'New Arrival',
+    available: true,
     image: 'https://www.rentrip.in/uploads/products/bike/500x350/593184IMG_1659702505.webp',
+    gallery: [
+      'https://www.rentrip.in/uploads/products/bike/500x350/593184IMG_1659702505.webp',
+      'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=900',
+      'https://images.unsplash.com/photo-1558980664-2506fca6bfc2?q=80&w=800'
+    ],
     cities: ['bengaluru', 'goa', 'delhi', 'mumbai']
   }
 ];
