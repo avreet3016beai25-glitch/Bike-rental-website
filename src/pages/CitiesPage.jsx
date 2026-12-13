@@ -2,6 +2,8 @@ import React, { useMemo, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CITIES_DATA } from '../data/rydoData';
 import { useRydo } from '../context/RydoContext';
+import PickupMapHub from '../components/PickupMapHub';
+import Breadcrumbs from '../components/common/Breadcrumbs';
 
 export default function CitiesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -34,11 +36,14 @@ export default function CitiesPage() {
 
   return (
     <main className="cities-container">
+      <Breadcrumbs items={[{ label: 'Home', to: '/home' }, { label: 'Pickup Hubs & Map' }]} />
       <header className="page-heading">
         <div className="eyebrow">PAN-INDIA EXPEDITIONS</div>
         <h1>Find Your Starting Point</h1>
-        <p>Pick up your bike from one of our primary locations and make every Indian route yours.</p>
+        <p>Click any hub pin on the interactive map to choose a pickup station and view available motorcycles.</p>
       </header>
+
+      <PickupMapHub onCityPicked={(cityId) => handleViewBikes(cityId)} />
 
       <div className="category-pills" role="tablist">
         <button

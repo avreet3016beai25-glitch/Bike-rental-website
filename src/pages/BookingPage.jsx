@@ -21,6 +21,7 @@ import Button from '../components/common/Button';
 import Breadcrumbs from '../components/common/Breadcrumbs';
 import PaymentCheckout from '../components/PaymentCheckout';
 import PickupTracker from '../components/PickupTracker';
+import BookingTimeline from '../components/BookingTimeline';
 import InvoiceModal from '../components/InvoiceModal';
 
 const STEPS = [
@@ -35,7 +36,7 @@ export default function BookingPage() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const { bikes, bookings, addBooking, user, kyc, showToast } = useRydo();
+  const { bikes, bookings, addBooking, user, kyc, selectedHub, showToast } = useRydo();
   const cartItems = useSelector(state => state.cart.items);
   const appliedCoupon = useSelector(state => state.cart.appliedCoupon);
   const flow = useSelector(state => state.bookingFlow);
@@ -269,6 +270,12 @@ export default function BookingPage() {
             </button>
           ))}
         </div>
+
+        <BookingTimeline
+          flowStep={flow.step}
+          status={flow.step === 4 ? 'Confirmed' : null}
+          station={selectedHub?.station}
+        />
 
         <div className="booking-page-grid">
           <div className="booking-main-panel">

@@ -101,9 +101,13 @@ export default function BikeDetailsPage() {
     return (
       <main className="page-shell rydo-feature-page">
         <section className="section">
-          <div className="fleet-loading-state">
-            <i className="fa-solid fa-spinner fa-spin" />
-            <p>Loading motorcycle details...</p>
+          <div className="bike-details-layout" aria-label="Loading motorcycle details">
+            <div className="skeleton-box" style={{ height: '380px', borderRadius: '22px' }} />
+            <div className="bike-details-booking-panel">
+              <div className="skeleton-box skeleton-title" />
+              <div className="skeleton-box skeleton-specs" />
+              <div className="skeleton-box" style={{ height: '180px', marginTop: '18px' }} />
+            </div>
           </div>
         </section>
       </main>

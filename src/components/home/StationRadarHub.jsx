@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { STATIONS_DATA } from '../../data/rydoData';
 import { useRydo } from '../../context/RydoContext';
+import PickupMapHub from '../PickupMapHub';
 
 export default function StationRadarHub() {
   const { setFleetFilter, showToast } = useRydo();
@@ -180,6 +181,10 @@ export default function StationRadarHub() {
               City Ride Guide
             </Link>
           </div>
+        </div>
+
+        <div style={{ marginTop: '28px' }}>
+          <PickupMapHub compact />
         </div>
       </div>
     </section>

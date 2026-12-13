@@ -45,6 +45,8 @@ export default function BikeListContainer({
     bookings,
     favorites,
     recentlyViewed,
+    preferences,
+    setPreferences,
     maintenance,
     toggleFavorite,
     fleetFilter,
@@ -264,22 +266,68 @@ export default function BikeListContainer({
     [recentlyViewed, bikes]
   );
 
+  const popularBikes = useMemo(() => {
+    return [...bikes]
+      .sort((a, b) => {
+        const aBookings = bookings.filter(bk => bk.bikeId === a.id && bk.status !== 'Cancelled').length;
+        const bBookings = bookings.filter(bk => bk.bikeId === b.id && bk.status !== 'Cancelled').length;
+        const aScore = aBookings * 300 + (a.reviews || 0) + a.rating * 100;
+        const bScore = bBookings * 300 + (b.reviews || 0) + b.rating * 100;
+        return bScore - aScore;
+      })
+      .slice(0, 3);
+  }, [bikes, bookings]);
+
   const recommendedBikes = useMemo(() => {
-    const preferredCategories = new Set(
+    const prefBudget = Number(preferences?.budget || 1500);
+    const prefCategory = preferences?.category || 'all';
+    const prefStyle = preferences?.ridingStyle || 'all';
+
+    const styleToCategories = {
+      all: [],
+      commute: ['commuter', 'electric'],
+      touring: ['cruiser', 'adventure'],
+      adventure: ['adventure', 'cruiser'],
+      sport: ['sports'],
+      eco: ['electric']
+    };
+    const styleCats = styleToCategories[prefStyle] || [];
+
+    const preferredFromActivity = new Set(
       [...favorites, ...recentlyViewed]
         .map(id => bikes.find(b => b.id === id)?.category)
         .filter(Boolean)
     );
-    const prioritized = bikes
+
+    return bikes
       .filter(b => isBikeAvailableNow(b))
-      .sort((a, b) => {
-        const aMatch = preferredCategories.has(a.category) ? 1 : 0;
-        const bMatch = preferredCategories.has(b.category) ? 1 : 0;
-        if (aMatch !== bMatch) return bMatch - aMatch;
-        return b.rating - a.rating;
-      });
-    return prioritized.slice(0, 3);
-  }, [bikes, favorites, recentlyViewed, isBikeAvailableNow]);
+      .map(bike => {
+        let score = bike.rating * 10;
+        const reasons = [];
+
+        if (bike.price <= prefBudget) {
+          score += 25;
+          reasons.push(`Within ₹${prefBudget}/day`);
+        } else {
+          score -= 15;
+        }
+        if (prefCategory !== 'all' && bike.category === prefCategory) {
+          score += 30;
+          reasons.push(`Matches ${prefCategory}`);
+        }
+        if (styleCats.length && styleCats.includes(bike.category)) {
+          score += 22;
+          reasons.push(`Fits ${prefStyle} style`);
+        }
+        if (preferredFromActivity.has(bike.category)) {
+          score += 12;
+          reasons.push('Similar to your saved rides');
+        }
+        return { bike, score, reason: reasons[0] || 'Top-rated match' };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+  }, [bikes, favorites, recentlyViewed, preferences, isBikeAvailableNow]);
 
   return (
     <div className="fleet-interactive-container">
@@ -382,17 +430,95 @@ export default function BikeListContainer({
         <div className="discovery-shelves-wrap">
           {recommendedBikes.length > 0 && (
             <section className="discovery-shelf">
-              <div className="section-header" style={{ marginBottom: '18px' }}>
+              <div className="section-header browse-header-row" style={{ marginBottom: '16px' }}>
                 <div>
                   <div className="badge-pill"><i className="fa-solid fa-wand-magic-sparkles" /> PERSONALISED FOR YOU</div>
                   <h3>Recommended Bikes</h3>
-                  <p>Picked from your saved categories, browsing history, and top-rated rides.</p>
+                  <p>Tailored to your budget, category, and riding style preferences.</p>
+                </div>
+              </div>
+
+              <div className="pref-tuner-bar" aria-label="Personalise recommendations">
+                <label>
+                  Max Budget
+                  <select
+                    value={preferences?.budget || 1500}
+                    onChange={e => setPreferences(prev => ({ ...prev, budget: Number(e.target.value) }))}
+                  >
+                    <option value={600}>Up to ₹600/day</option>
+                    <option value={900}>Up to ₹900/day</option>
+                    <option value={1500}>Up to ₹1,500/day</option>
+                    <option value={2500}>Any budget</option>
+                  </select>
+                </label>
+                <label>
+                  Preferred Category
+                  <select
+                    value={preferences?.category || 'all'}
+                    onChange={e => setPreferences(prev => ({ ...prev, category: e.target.value }))}
+                  >
+                    <option value="all">All Categories</option>
+                    <option value="cruiser">Cruiser</option>
+                    <option value="sports">Sports</option>
+                    <option value="adventure">Adventure</option>
+                    <option value="electric">Electric</option>
+                    <option value="commuter">Commuter</option>
+                  </select>
+                </label>
+                <label>
+                  Riding Style
+                  <select
+                    value={preferences?.ridingStyle || 'touring'}
+                    onChange={e => setPreferences(prev => ({ ...prev, ridingStyle: e.target.value }))}
+                  >
+                    <option value="all">Any Style</option>
+                    <option value="commute">Daily City Commute</option>
+                    <option value="touring">Highway Touring</option>
+                    <option value="adventure">Mountain &amp; Off-Road</option>
+                    <option value="sport">Sport &amp; Track</option>
+                    <option value="eco">Eco Electric</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="fleet-grid">
+                {recommendedBikes.map(({ bike, reason }) => (
+                  <div key={`rec-${bike.id}`} className="recommended-card-wrap">
+                    <div className="match-reason-strip">
+                      <i className="fa-solid fa-bullseye" /> {reason}
+                    </div>
+                    <BikeCard
+                      bike={bike}
+                      isFavorite={favorites.includes(bike.id)}
+                      isCompared={compareIds.includes(bike.id)}
+                      liveUnits={availabilityMap[bike.id]?.availableUnits}
+                      maintenanceStatus={maintenance[bike.id]?.status || 'Operational'}
+                      availabilityLabel={`Available in ${bike.cities.length} cities`}
+                      onToggleFavorite={handleToggleFavorite}
+                      onToggleCompare={handleToggleCompare}
+                      onSelect={handleSelectBike}
+                      onAddToCart={handleAddToCart}
+                      onBook={setBookingBike}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {popularBikes.length > 0 && (
+            <section className="discovery-shelf">
+              <div className="section-header" style={{ marginBottom: '18px' }}>
+                <div>
+                  <div className="badge-pill"><i className="fa-solid fa-fire" /> MOST BOOKED</div>
+                  <h3>Popular Bikes</h3>
+                  <p>Rider-favorite motorcycles across Bengaluru, Goa, Mumbai, Delhi, and Ladakh.</p>
                 </div>
               </div>
               <div className="fleet-grid">
-                {recommendedBikes.map(bike => (
+                {popularBikes.map(bike => (
                   <BikeCard
-                    key={`rec-${bike.id}`}
+                    key={`pop-${bike.id}`}
                     bike={bike}
                     isFavorite={favorites.includes(bike.id)}
                     isCompared={compareIds.includes(bike.id)}

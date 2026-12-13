@@ -63,6 +63,15 @@ export function RydoProvider({ children }) {
   const [loyalty, setLoyaltyState] = useLocalStorage('rydo_loyalty', DEFAULT_LOYALTY);
   const [tickets, setTickets] = useLocalStorage('rydo_support_tickets', DEFAULT_TICKETS);
   const [maintenance, setMaintenance] = useLocalStorage('rydo_maintenance', buildInitialMaintenance);
+  const [preferences, setPreferences] = useLocalStorage('rydo_preferences', {
+    budget: 1500,
+    category: 'all',
+    ridingStyle: 'touring'
+  });
+  const [selectedHub, setSelectedHub] = useLocalStorage('rydo_selected_hub', {
+    cityId: 'bengaluru',
+    station: 'Indiranagar 100ft Road'
+  });
   const [toasts, setToasts] = useState([]);
   const [showBookingsModal, setShowBookingsModal] = useState(false);
 
@@ -297,6 +306,10 @@ export function RydoProvider({ children }) {
     deleteBike,
     maintenance,
     updateMaintenance,
+    preferences,
+    setPreferences,
+    selectedHub,
+    setSelectedHub,
     favorites,
     toggleFavorite,
     recentlyViewed,

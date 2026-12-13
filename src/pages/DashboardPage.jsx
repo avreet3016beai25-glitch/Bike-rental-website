@@ -5,6 +5,7 @@ import { useRydo } from '../context/RydoContext';
 import { getLocalDateString } from '../utils/dateUtils';
 import InvoiceModal from '../components/InvoiceModal';
 import PickupTracker from '../components/PickupTracker';
+import BookingTimeline from '../components/BookingTimeline';
 import BikeCard from '../components/home/BikeCard';
 import BookingModal from '../components/BookingModal';
 import Button from '../components/common/Button';
@@ -32,7 +33,7 @@ function BookingCard({ booking, badgeLabel, badgeClass, canCancel, onCancel, onI
         <strong className="dashboard-booking-total">₹{booking.total}</strong>
         <div className="dashboard-booking-actions">
           <button type="button" className="btn-secondary" onClick={() => setDetailsOpen(value => !value)}>
-            {detailsOpen ? 'Hide details' : 'View details'}
+            {detailsOpen ? 'Hide timeline & details' : 'Timeline & details'}
           </button>
           <button type="button" className="btn-secondary" onClick={() => onInvoice(booking)}>
             Invoice
@@ -44,17 +45,28 @@ function BookingCard({ booking, badgeLabel, badgeClass, canCancel, onCancel, onI
           )}
         </div>
         {detailsOpen && (
-          <dl className="dashboard-booking-details">
-            <div><dt>Pickup city</dt><dd>{booking.city}</dd></div>
-            <div><dt>Schedule</dt><dd>{booking.pickup} to {booking.dropoff}</dd></div>
-            <div><dt>Daily rate</dt><dd>₹{booking.pricePerDay || '—'}</dd></div>
-            <div><dt>Coupon</dt><dd>{booking.coupon || 'None'}</dd></div>
-            <div><dt>Taxes (GST)</dt><dd>₹{booking.gstAmount ?? Math.round(booking.total * 0.18)}</dd></div>
-            <div><dt>Security deposit</dt><dd>{booking.securityDeposit ? `₹${booking.securityDeposit}` : '₹0'}</dd></div>
-            {booking.paymentIntentId && (
-              <div><dt>Stripe Payment</dt><dd>{booking.paymentIntentId}</dd></div>
-            )}
-          </dl>
+          <div style={{ marginTop: '12px' }}>
+            <BookingTimeline
+              status={badgeLabel}
+              bookingId={booking.id}
+              station={booking.station || `${booking.city.toUpperCase()} Hub`}
+              bookedAt={booking.bookedAt}
+            />
+            <dl className="dashboard-booking-details">
+              <div><dt>Pickup city</dt><dd>{booking.city}</dd></div>
+              <div><dt>Schedule</dt><dd>{booking.pickup} to {booking.dropoff}</dd></div>
+              <div><dt>Daily rate</dt><dd>₹{booking.pricePerDay || '—'}</dd></div>
+              <div><dt>Coupon</dt><dd>{booking.coupon || 'None'}</dd></div>
+              <div><dt>Taxes (GST)</dt><dd>₹{booking.gstAmount ?? Math.round(booking.total * 0.18)}</dd></div>
+              <div><dt>Security deposit</dt><dd>{booking.securityDeposit ? `₹${booking.securityDeposit}` : '₹0'}</dd></div>
+              {booking.cancelledAt && (
+                <div><dt>Cancelled on</dt><dd>{new Date(booking.cancelledAt).toLocaleDateString()} · 100% Refunded (Demo)</dd></div>
+              )}
+              {booking.paymentIntentId && (
+                <div><dt>Stripe Payment</dt><dd>{booking.paymentIntentId}</dd></div>
+              )}
+            </dl>
+          </div>
         )}
       </div>
     </article>
@@ -65,9 +77,10 @@ function BookingCard({ booking, badgeLabel, badgeClass, canCancel, onCancel, onI
  * Nested Child Route: /dashboard/bookings (and /dashboard index)
  */
 export function DashboardBookings() {
-  const { bookings, bikes, favorites, recentlyViewed, toggleFavorite, cancelBooking, showToast } = useRydo();
+  const { bookings, bikes, favorites, recentlyViewed, loyalty, toggleFavorite, cancelBooking, showToast } = useRydo();
   const [invoiceBooking, setInvoiceBooking] = useState(null);
   const [bookingBike, setBookingBike] = useState(null);
+  const [historyFilter, setHistoryFilter] = useState('all');
   const navigate = useNavigate();
   const today = getLocalDateString(new Date());
 
@@ -95,6 +108,15 @@ export function DashboardBookings() {
     [recentlyViewed, bikes]
   );
 
+  const rideStats = useMemo(() => {
+    const active = bookings.filter(b => b.status !== 'Cancelled');
+    const totalSpent = active.reduce((sum, b) => sum + Number(b.total || 0), 0);
+    const avgTrip = active.length ? Math.round(totalSpent / active.length) : 0;
+    const xpTarget = 2500;
+    const xpPct = Math.min(100, Math.round(((loyalty?.xp || 0) / xpTarget) * 100));
+    return { avgTrip, xpTarget, xpPct };
+  }, [bookings, loyalty?.xp]);
+
   function handleCancel(bookingId) {
     if (window.confirm('Cancel this reservation? It will be moved to Cancelled Bookings.')) {
       cancelBooking(bookingId);
@@ -103,6 +125,40 @@ export function DashboardBookings() {
 
   return (
     <>
+      <div className="dashboard-insights-grid">
+        <div className="admin-form-section" style={{ margin: 0 }}>
+          <div className="timeline-header-row">
+            <strong><i className="fa-solid fa-crown" style={{ color: '#f59e0b' }} /> Loyalty Progress</strong>
+            <span className="badge-pill" style={{ marginBottom: 0 }}>{loyalty?.tier}</span>
+          </div>
+          <p className="step-sub" style={{ margin: '8px 0' }}>
+            <strong>{loyalty?.xp || 0} / {rideStats.xpTarget} XP</strong> toward Gold Cruiser ({Math.max(0, rideStats.xpTarget - (loyalty?.xp || 0))} XP left)
+          </p>
+          <div className="analytics-bar-track">
+            <div className="analytics-bar-fill" style={{ width: `${rideStats.xpPct}%` }} />
+          </div>
+          <div className="dashboard-mini-metrics">
+            <span>Distance: <strong>{loyalty?.kmsRidden || 0} km</strong></span>
+            <span>Avg Trip Cost: <strong>₹{rideStats.avgTrip.toLocaleString('en-IN')}</strong></span>
+          </div>
+        </div>
+
+        <div className="admin-form-section" style={{ margin: 0 }}>
+          <div className="timeline-header-row">
+            <strong><i className="fa-solid fa-ban" style={{ color: '#ef4444' }} /> Cancellation Tracking</strong>
+            <span className="booking-status-chip cancelled">{cancelled.length} Cancelled</span>
+          </div>
+          <p className="step-sub" style={{ margin: '8px 0' }}>
+            {cancelled.length > 0
+              ? `Latest cancelled ref: ${cancelled[0].id} · 100% Free Cancellation Refunded (Demo)`
+              : 'Zero cancellations. Free cancellation applies up to 6 hours before pickup.'}
+          </p>
+          <Link to="/loyalty" className="btn-secondary" style={{ marginTop: '6px' }}>
+            View Loyalty Rewards &amp; Vouchers →
+          </Link>
+        </div>
+      </div>
+
       {upcoming.length > 0 && (
         <section className="dashboard-section">
           <h2>Live Pickup Tracking</h2>
@@ -110,70 +166,94 @@ export function DashboardBookings() {
         </section>
       )}
 
-      <section className="dashboard-section">
-        <h2>Upcoming bookings ({upcoming.length})</h2>
-        {upcoming.length ? (
-          <div className="dashboard-booking-list">
-            {upcoming.map(booking => (
-              <BookingCard
-                key={booking.id}
-                booking={booking}
-                badgeLabel={booking.status || 'Confirmed'}
-                badgeClass="confirmed"
-                canCancel
-                onCancel={handleCancel}
-                onInvoice={setInvoiceBooking}
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="dashboard-empty-copy">
-            No upcoming rides. <Link to="/bikes">Browse bikes</Link> to plan your next trip.
-          </p>
-        )}
-      </section>
+      <div className="dashboard-history-filter-bar" role="tablist" aria-label="Filter booking history">
+        {[
+          { id: 'all', label: `All (${bookings.length})` },
+          { id: 'upcoming', label: `Upcoming (${upcoming.length})` },
+          { id: 'completed', label: `Completed (${previous.length})` },
+          { id: 'cancelled', label: `Cancelled (${cancelled.length})` }
+        ].map(tab => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`category-pill${historyFilter === tab.id ? ' is-active' : ''}`}
+            onClick={() => setHistoryFilter(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-      <section className="dashboard-section">
-        <h2>Previous Bookings &amp; Trip History ({previous.length})</h2>
-        {previous.length ? (
-          <div className="dashboard-booking-list">
-            {previous.map(booking => (
-              <BookingCard
-                key={booking.id}
-                booking={booking}
-                badgeLabel="Completed"
-                badgeClass="completed"
-                canCancel={false}
-                onCancel={handleCancel}
-                onInvoice={setInvoiceBooking}
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="dashboard-empty-copy">Completed rides and trip history will appear here.</p>
-        )}
-      </section>
+      {(historyFilter === 'all' || historyFilter === 'upcoming') && (
+        <section className="dashboard-section">
+          <h2>Upcoming bookings ({upcoming.length})</h2>
+          {upcoming.length ? (
+            <div className="dashboard-booking-list">
+              {upcoming.map(booking => (
+                <BookingCard
+                  key={booking.id}
+                  booking={booking}
+                  badgeLabel={booking.status || 'Confirmed'}
+                  badgeClass="confirmed"
+                  canCancel
+                  onCancel={handleCancel}
+                  onInvoice={setInvoiceBooking}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="dashboard-empty-copy">
+              No upcoming rides. <Link to="/bikes">Browse bikes</Link> to plan your next trip.
+            </p>
+          )}
+        </section>
+      )}
 
-      <section className="dashboard-section">
-        <h2>Cancelled Bookings ({cancelled.length})</h2>
-        {cancelled.length ? (
-          <div className="dashboard-booking-list">
-            {cancelled.map(booking => (
-              <BookingCard
-                key={booking.id}
-                booking={booking}
-                badgeLabel="Cancelled"
-                badgeClass="cancelled"
-                canCancel={false}
-                onCancel={handleCancel}
-                onInvoice={setInvoiceBooking}
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="dashboard-empty-copy">No cancelled bookings.</p>
-        )}
-      </section>
+      {(historyFilter === 'all' || historyFilter === 'completed') && (
+        <section className="dashboard-section">
+          <h2>Previous Bookings &amp; Trip History ({previous.length})</h2>
+          {previous.length ? (
+            <div className="dashboard-booking-list">
+              {previous.map(booking => (
+                <BookingCard
+                  key={booking.id}
+                  booking={booking}
+                  badgeLabel="Completed"
+                  badgeClass="completed"
+                  canCancel={false}
+                  onCancel={handleCancel}
+                  onInvoice={setInvoiceBooking}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="dashboard-empty-copy">Completed rides and trip history will appear here.</p>
+          )}
+        </section>
+      )}
+
+      {(historyFilter === 'all' || historyFilter === 'cancelled') && (
+        <section className="dashboard-section">
+          <h2>Cancelled Bookings ({cancelled.length})</h2>
+          {cancelled.length ? (
+            <div className="dashboard-booking-list">
+              {cancelled.map(booking => (
+                <BookingCard
+                  key={booking.id}
+                  booking={booking}
+                  badgeLabel="Cancelled"
+                  badgeClass="cancelled"
+                  canCancel={false}
+                  onCancel={handleCancel}
+                  onInvoice={setInvoiceBooking}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="dashboard-empty-copy">No cancelled bookings.</p>
+          )}
+        </section>
+      )}
 
       {recentBikes.length > 0 && (
         <section className="dashboard-section">
@@ -383,7 +463,7 @@ export default function DashboardPage() {
           <div>
             <div className="badge-pill"><i className="fa-solid fa-gauge-high" /> PROTECTED RIDER DASHBOARD</div>
             <h1>Welcome{user?.name ? `, ${user.name.split(' ')[0]}` : ' to My Rydo'}</h1>
-            <p>Track bookings, trip history, total spend, loyalty rewards, and saved bikes.</p>
+            <p>Track bookings, trip history, total spend, loyalty rewards, and cancellations.</p>
           </div>
           <Link to="/booking" className="btn-primary">
             <i className="fa-solid fa-plus" /> New Booking

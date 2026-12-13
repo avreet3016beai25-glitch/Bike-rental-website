@@ -18,9 +18,9 @@ const BUDGET_OPTIONS = [
 ];
 
 export default function SmartRideMatcher({ onClose }) {
-  const { bikes, setFleetFilter, showToast } = useRydo();
-  const [category, setCategory] = useState('all');
-  const [budget, setBudget] = useState('900');
+  const { bikes, preferences, setPreferences, setFleetFilter, showToast } = useRydo();
+  const [category, setCategory] = useState(preferences?.category || 'all');
+  const [budget, setBudget] = useState(String(preferences?.budget || '900'));
   const [hasSearched, setHasSearched] = useState(false);
 
   const categories = useMemo(
@@ -40,7 +40,13 @@ export default function SmartRideMatcher({ onClose }) {
 
   function handleSubmit(e) {
     e.preventDefault();
+    setPreferences(prev => ({
+      ...prev,
+      category,
+      budget: budget === 'unlimited' ? 2500 : Number(budget)
+    }));
     setHasSearched(true);
+    showToast('Riding preferences saved for personalised recommendations!');
   }
 
   function handleBookMatched(bike) {

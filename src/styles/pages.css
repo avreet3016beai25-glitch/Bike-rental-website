@@ -2007,8 +2007,8 @@ body.theme-dark .sos-radar-animation-box { background: rgba(0, 0, 0, 0.5); }
 
 .back-to-top-btn {
   position: fixed;
-  left: 24px;
-  bottom: 24px;
+  right: 24px;
+  bottom: 84px;
   z-index: 950;
   width: 44px;
   height: 44px;
@@ -2030,7 +2030,406 @@ body.theme-dark .sos-radar-animation-box { background: rgba(0, 0, 0, 0.5); }
   color: #fff;
 }
 
+/* ==========================================================================
+   INTERACTIVE PICKUP MAP HUB, TIMELINE, PREFERENCE TUNER & DASHBOARD STATS
+   ========================================================================== */
+.pickup-map-hub {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 24px;
+  margin-bottom: 36px;
+  padding: 24px;
+  border-radius: 22px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.06);
+}
+
+.pickup-map-canvas-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.map-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.map-toolbar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.map-toolbar-title .pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.map-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.map-zoom-controls button {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--input-bg);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.india-svg-stage {
+  position: relative;
+  height: 320px;
+  border-radius: 18px;
+  background: radial-gradient(circle at center, rgba(37, 99, 235, 0.08), rgba(15, 23, 42, 0.03));
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.india-map-svg,
+.map-pins-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.25s ease;
+}
+
+.map-city-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(37, 99, 235, 0.4);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+  transition: transform 0.2s, background 0.2s, color 0.2s;
+  z-index: 2;
+}
+
+.map-city-pin:hover,
+.map-city-pin.is-selected {
+  transform: translate(-50%, -50%) scale(1.08);
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+  z-index: 4;
+}
+
+.pin-beacon {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--secondary);
+}
+
+.map-city-pin.is-selected .pin-beacon {
+  background: #fff;
+}
+
+.map-quick-city-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.map-city-chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--input-bg);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.map-city-chip.is-active {
+  background: rgba(37, 99, 235, 0.12);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.pickup-map-details-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hub-panel-top h3 {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.hub-tagline {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.hub-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.hub-meta-cell {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hub-meta-cell span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.hub-meta-cell strong {
+  font-size: 12.5px;
+}
+
+.subhub-selector label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.subhub-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.subhub-chip {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--input-bg);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.subhub-chip.is-active {
+  border-color: var(--primary);
+  background: rgba(37, 99, 235, 0.1);
+  color: var(--primary);
+}
+
+/* Booking Visual Timeline */
+.booking-timeline-card {
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  margin-bottom: 20px;
+}
+
+.timeline-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.timeline-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+.timeline-ref {
+  font-size: 13px;
+}
+
+.timeline-track-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.timeline-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  opacity: 0.55;
+}
+
+.timeline-node.is-done,
+.timeline-node.is-current {
+  opacity: 1;
+}
+
+.timeline-node-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.16);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+.timeline-node.is-done .timeline-node-dot {
+  background: #10b981;
+  color: #fff;
+}
+
+.timeline-node.is-current .timeline-node-dot {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
+}
+
+.timeline-node-label {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.timeline-cancelled-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  font-size: 13px;
+}
+
+.timeline-cancelled-banner div {
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-meta-footer {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Preferences Tuner & Match Reason */
+.pref-tuner-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+}
+
+.pref-tuner-bar label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.pref-tuner-bar select {
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--input-bg);
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.recommended-card-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.match-reason-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--primary);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.1);
+  align-self: flex-start;
+}
+
+.dashboard-insights-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.dashboard-mini-metrics {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.dashboard-history-filter-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 22px 0 6px;
+}
+
 @media (max-width: 960px) {
+  .pickup-map-hub,
+  .dashboard-insights-grid,
+  .pref-tuner-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .timeline-track-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
   .details-reviews-layout,
   .rental-calc-grid,
   .dashboard-stats-four {
@@ -2043,7 +2442,23 @@ body.theme-dark .sos-radar-animation-box { background: rgba(0, 0, 0, 0.5); }
 }
 
 @media (max-width: 600px) {
-  .dashboard-stats-four {
+  .dashboard-stats-four,
+  .hub-meta-grid {
     grid-template-columns: 1fr;
+  }
+
+  .timeline-track-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .bike-card .price-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .bike-card-cta-group {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
